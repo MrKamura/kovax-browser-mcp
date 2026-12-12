@@ -1,0 +1,34 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.MrKamura/kovax-mcp",
+  "title": "Kovax",
+  "description": "Local MCP browser for agents. Accessibility tree and refs, policy on navigation, one Rust binary.",
+  "repository": {
+    "url": "https://github.com/MrKamura/kovax-mcp",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.0/kovax-mcp-1.0.0-windows-x86_64.exe",
+      "version": "1.0.0",
+      "fileSha256": "a10fafc84ee7361d62d618b79f95a964c2522118c993d7bc9763ef0fba0844b0",
+      "transport": { "type": "stdio" }
+    },
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.0/kovax-mcp-1.0.0-linux-x86_64",
+      "version": "1.0.0",
+      "fileSha256": "1de9b7dd85616f206685b7b46d076d08096b8bb94f5cfbc98870d539dd1dbd2b",
+      "transport": { "type": "stdio" }
+    },
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.0/kovax-mcp-1.0.0-macos-aarch64",
+      "version": "1.0.0",
+      "fileSha256": "dd5e97697a0865ff8e63c312a55459810ac6132ea57a54512d781a62c24c3dde",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}
