@@ -353,6 +353,10 @@ Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► BrowserBacken
             CookieStore
 ```
 
+## Try it before you install
+
+The server is listed on [Glama](https://glama.ai/mcp/servers/MrKamura/kovax-mcp). You can browse its tools and quality score there, and test it in the [MCP Inspector](https://glama.ai/mcp/inspector) before you download the binary.
+
 ## License
 
 MIT
