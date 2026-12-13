@@ -332,7 +332,15 @@ impl KovaxServer {
 
 #[tool_router]
 impl KovaxServer {
-    #[tool(description = "Create an isolated browsing session for an agent task")]
+    #[tool(
+        description = "Create an isolated browsing session for an agent task",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
     async fn session_new(
         &self,
         Parameters(params): Parameters<SessionNewParams>,
@@ -343,7 +351,15 @@ impl KovaxServer {
         }
     }
 
-    #[tool(description = "List active browsing sessions")]
+    #[tool(
+        description = "List active browsing sessions",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
     async fn session_list(&self) -> Result<CallToolResult, McpError> {
         match self.store.list().await {
             Ok(list) => json_ok(&list),
@@ -351,7 +367,15 @@ impl KovaxServer {
         }
     }
 
-    #[tool(description = "Close a browsing session and release its tabs")]
+    #[tool(
+        description = "Close a browsing session and release its tabs",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
     async fn session_close(
         &self,
         Parameters(params): Parameters<SessionIdParams>,
@@ -362,7 +386,15 @@ impl KovaxServer {
         }
     }
 
-    #[tool(description = "Navigate the active tab to a URL (policy-checked)")]
+    #[tool(
+        description = "Navigate the active tab to a URL (policy-checked)",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = true
+        )
+    )]
     async fn goto(
         &self,
         Parameters(params): Parameters<GotoParams>,
@@ -455,7 +487,13 @@ impl KovaxServer {
     }
 
     #[tool(
-        description = "Return an accessibility snapshot with stable element refs for click/fill"
+        description = "Return an accessibility snapshot with stable element refs for click/fill",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     async fn snapshot(
         &self,
@@ -517,7 +555,15 @@ impl KovaxServer {
         Ok(text_ok(body))
     }
 
-    #[tool(description = "Extract the current page as token-efficient markdown")]
+    #[tool(
+        description = "Extract the current page as token-efficient markdown",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
     async fn markdown(
         &self,
         Parameters(params): Parameters<SessionOptionalParams>,
@@ -536,7 +582,15 @@ impl KovaxServer {
         }
     }
 
-    #[tool(description = "Click an element by ref from snapshot")]
+    #[tool(
+        description = "Click an element by ref from snapshot",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = true
+        )
+    )]
     async fn click(
         &self,
         Parameters(params): Parameters<ClickParams>,
@@ -578,7 +632,15 @@ impl KovaxServer {
         }
     }
 
-    #[tool(description = "Fill a textbox/searchbox by ref from snapshot")]
+    #[tool(
+        description = "Fill a textbox/searchbox by ref from snapshot",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
     async fn fill(
         &self,
         Parameters(params): Parameters<FillParams>,
@@ -620,7 +682,15 @@ impl KovaxServer {
         }
     }
 
-    #[tool(description = "List tabs in a session")]
+    #[tool(
+        description = "List tabs in a session",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
     async fn tabs(
         &self,
         Parameters(params): Parameters<SessionOptionalParams>,
@@ -642,7 +712,15 @@ impl KovaxServer {
         }
     }
 
-    #[tool(description = "Focus a tab in a session")]
+    #[tool(
+        description = "Focus a tab in a session",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
     async fn tab_focus(
         &self,
         Parameters(params): Parameters<FocusTabParams>,
@@ -657,7 +735,15 @@ impl KovaxServer {
         }
     }
 
-    #[tool(description = "Capture a PNG screenshot of the current page")]
+    #[tool(
+        description = "Capture a PNG screenshot of the current page",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
     async fn screenshot(
         &self,
         Parameters(params): Parameters<SessionOptionalParams>,
@@ -681,15 +767,31 @@ impl KovaxServer {
         }
     }
 
-    #[tool(description = "List all available extractors (built-in and custom)")]
+    #[tool(
+        description = "List all available extractors (built-in and custom)",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
     async fn extract_list(&self) -> Result<CallToolResult, McpError> {
         let list = self.extractors.list();
         json_ok(&list)
     }
 
-    #[tool(description = "Run a custom extractor on the current page. \n\
+    #[tool(
+        description = "Run a custom extractor on the current page. \n\
                        Built-in extractors: links, forms, tables, meta, headings, images, scripts. \n\
-                       Custom extractors can be defined in config.")]
+                       Custom extractors can be defined in config.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = true
+        )
+    )]
     async fn extract(
         &self,
         Parameters(params): Parameters<ExtractParams>,
@@ -754,7 +856,15 @@ impl KovaxServer {
         json_ok(&result)
     }
 
-    #[tool(description = "Show backend kind, policy defaults, and session counts")]
+    #[tool(
+        description = "Show backend kind, policy defaults, and session counts",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
     async fn status(&self) -> Result<CallToolResult, McpError> {
         let sessions = match self.store.list().await {
             Ok(s) => s,
