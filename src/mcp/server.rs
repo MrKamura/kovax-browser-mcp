@@ -72,6 +72,7 @@ pub struct GotoParams {
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub struct SnapshotParams {
     #[serde(default)]
+    #[schemars(description = "Session id from session_new. Omit to use the default session.")]
     pub session_id: Option<String>,
     #[serde(default)]
     #[schemars(description = "a11y | markdown | both (default a11y)")]
@@ -81,29 +82,38 @@ pub struct SnapshotParams {
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub struct SessionOptionalParams {
     #[serde(default)]
+    #[schemars(description = "Session id from session_new. Omit to use the default session.")]
     pub session_id: Option<String>,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub struct ClickParams {
-    #[schemars(description = "Element ref from snapshot, e.g. e3")]
+    #[schemars(description = "Element ref from the last snapshot, for example e3.")]
     pub ref_id: String,
     #[serde(default)]
+    #[schemars(description = "Session id from session_new. Omit to use the default session.")]
     pub session_id: Option<String>,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub struct FillParams {
+    #[schemars(
+        description = "Element ref from the last snapshot, for example e3. The element must be a textbox or searchbox."
+    )]
     pub ref_id: String,
+    #[schemars(description = "Text that replaces the current value of the field.")]
     pub text: String,
     #[serde(default)]
+    #[schemars(description = "Session id from session_new. Omit to use the default session.")]
     pub session_id: Option<String>,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub struct FocusTabParams {
+    #[schemars(description = "Tab id returned by tabs. It must belong to this session.")]
     pub tab_id: String,
     #[serde(default)]
+    #[schemars(description = "Session id from session_new. Omit to use the default session.")]
     pub session_id: Option<String>,
 }
 
@@ -112,6 +122,7 @@ pub struct ExtractParams {
     #[schemars(description = "Extractor name (e.g. 'links', 'forms', 'meta', or custom name)")]
     pub extractor: String,
     #[serde(default)]
+    #[schemars(description = "Session id from session_new. Omit to use the default session.")]
     pub session_id: Option<String>,
 }
 
@@ -368,7 +379,7 @@ impl KovaxServer {
     }
 
     #[tool(
-        description = "Close a browsing session and release its tabs",
+        description = "Close one session and drop its tabs and browser context. Call this when the task is done. Other sessions stay open. An unknown id returns an error and changes nothing.",
         annotations(
             read_only_hint = false,
             destructive_hint = true,
@@ -556,7 +567,7 @@ impl KovaxServer {
     }
 
     #[tool(
-        description = "Extract the current page as token-efficient markdown",
+        description = "Read the active tab as markdown and change nothing. Use it for page text. Use snapshot instead when the next step is click or fill, because markdown has no element refs.",
         annotations(
             read_only_hint = true,
             destructive_hint = false,
@@ -633,7 +644,7 @@ impl KovaxServer {
     }
 
     #[tool(
-        description = "Fill a textbox/searchbox by ref from snapshot",
+        description = "Replace the text in a textbox or searchbox from the last snapshot. Call snapshot first. A ref that is not a text field returns an error. Writing the same text again leaves the field as it is.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -713,7 +724,7 @@ impl KovaxServer {
     }
 
     #[tool(
-        description = "Focus a tab in a session",
+        description = "Make one existing tab the active tab for later snapshot, markdown, click, and fill. Take tab_id from tabs. This does not open, close, or navigate a tab. Focusing the same tab again leaves it active.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -736,7 +747,7 @@ impl KovaxServer {
     }
 
     #[tool(
-        description = "Capture a PNG screenshot of the current page",
+        description = "Return a PNG of the active tab and change nothing. Use it to check layout. For text or a ref to click, use markdown or snapshot: a screenshot is the larger observation.",
         annotations(
             read_only_hint = true,
             destructive_hint = false,
