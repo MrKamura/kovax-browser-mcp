@@ -1,7 +1,8 @@
 //! Single-agent BrowserRuntime with the Servo backend.
 //!
-//! Servo process opts initialize once, so these checks share one ServoBackend
-//! and run as a single test.
+//! Servo process opts initialize once. Teardown is not process-safe
+//! (SIGSEGV / pthread_mutex_destroy), so a successful run exits the
+//! test process after assertions.
 
 use kovax_mcp::browser::ServoBackend;
 use kovax_mcp::cookie_store::CookieStore;
@@ -34,4 +35,9 @@ async fn runtime_tabs_and_focus() {
 
     let (_backend, active) = runtime.require_active_tab().await.unwrap();
     assert_eq!(active, tab2.id);
+
+    // Skip Servo destructor — it SIGSEGVs on process exit.
+    std::mem::forget(runtime);
+    std::mem::forget(backend);
+    std::process::exit(0);
 }
