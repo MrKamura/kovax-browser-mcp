@@ -482,14 +482,14 @@
     <section id="start">
       <div class="wrap">
         <h2 data-i18n="start_title">Start</h2>
-        <p class="sub" data-i18n="start_sub">Chrome or Chromium has to be installed for the default backend. The binary itself has no Python or Node runtime.</p>
+        <p class="sub" data-i18n="start_sub">Download the release binary. Chrome or Chromium has to be installed. There is no compile step.</p>
         <div class="cards">
           <div>
             <p class="card-label" data-i18n="start_stdio">Local host, stdio</p>
             <pre><code>{
   <span class="string">"mcpServers"</span>: {
     <span class="string">"kovax"</span>: {
-      <span class="string">"command"</span>: <span class="string">"path/to/kovax-mcp"</span>
+      <span class="string">"command"</span>: <span class="string">"C:/path/kovax-mcp.exe"</span>
     }
   }
 }</code></pre>
@@ -725,7 +725,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         tool_extract_list: "Имена экстракторов, которые сервер готов запустить.",
         tool_status: "Бэкенд и политика, которая реально действует.",
         start_title: "Запуск",
-        start_sub: "Для бэкенда по умолчанию нужен установленный Chrome или Chromium. У самого бинарника нет рантайма Python или Node.",
+        start_sub: "Скачайте бинарник релиза. Нужен установленный Chrome или Chromium. Сборка не нужна.",
         start_stdio: "Локальный хост, stdio",
         start_http: "HTTP. Публичный адрес требует токен.",
         start_note: "<span class=\"mono\">GET /health</span> значит, что процесс жив. <span class=\"mono\">GET /ready</span> возвращает 503, когда общий обработчик браузера остановился. Lightpanda по желанию: укажите <span class=\"mono\">KOVAX_CDP_URL</span> на уже запущенный CDP.",

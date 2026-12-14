@@ -1,7 +1,7 @@
 {
   "context_servers": {
     "kovax": {
-      "command": "path/to/kovax-mcp",
+      "command": "C:/path/kovax-mcp.exe",
       "env": {
         "RUST_LOG": "info"
       }

@@ -2,7 +2,24 @@
 
 ## Quick Start (stdio)
 
-For local use with Cursor, Claude Desktop, or Zed:
+Download a release binary. Chrome or Chromium has to be installed. There is no compile step.
+
+```bash
+# Linux
+curl -fsSL -o kovax-mcp https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-linux-x86_64
+chmod +x kovax-mcp
+
+# macOS Apple Silicon
+curl -fsSL -o kovax-mcp https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-macos-aarch64
+chmod +x kovax-mcp
+```
+
+```powershell
+# Windows
+curl.exe -fsSL -o kovax-mcp.exe https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-windows-x86_64.exe
+```
+
+`command` below is the full path of that file. For local use with Cursor, Claude Desktop, or Zed:
 
 ### Zed
 
@@ -12,7 +29,7 @@ Add to `%APPDATA%\zed\settings.json` (Windows) or `~/.config/zed/settings.json` 
 {
   "context_servers": {
     "kovax": {
-      "command": "path/to/kovax-mcp",
+      "command": "C:/path/kovax-mcp.exe",
       "env": {
         "RUST_LOG": "info"
       }
@@ -27,7 +44,7 @@ Add to `%APPDATA%\zed\settings.json` (Windows) or `~/.config/zed/settings.json` 
 {
   "mcpServers": {
     "kovax": {
-      "command": "path/to/kovax-mcp"
+      "command": "C:/path/kovax-mcp.exe"
     }
   }
 }
@@ -39,7 +56,7 @@ Add to `%APPDATA%\zed\settings.json` (Windows) or `~/.config/zed/settings.json` 
 {
   "mcpServers": {
     "kovax": {
-      "command": "path/to/kovax-mcp"
+      "command": "C:/path/kovax-mcp.exe"
     }
   }
 }

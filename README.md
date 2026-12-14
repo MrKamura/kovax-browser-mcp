@@ -20,7 +20,6 @@ Not a human Chrome replacement. Kovax gives agents **cheap observations** (a11y 
 | Sessions / tabs / policy | ✅ |
 | Stub browser backend | ✅ (dev / tests) |
 | CDP (Chrome / Chromium) | ✅ |
-| Firefox (WebDriver BiDi) | ⏳ unavailable (no browser context isolation) |
 | Cookie persistence | ✅ shipped, off until configured |
 | Audit log | ✅ shipped, off until configured |
 | Rate limiting | ✅ shipped, off until configured |
@@ -45,12 +44,29 @@ The version in the filename matches the release tag. Each binary has a `.sha256`
 
 ## Quick start
 
-### Build from source
+Download the file for your machine from the table above. Chrome or Chromium has to be installed. The release file is the server: there is no compile step.
+
+**Windows**
+
+```powershell
+curl.exe -fsSL -o kovax-mcp.exe https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-windows-x86_64.exe
+```
+
+**Linux**
 
 ```bash
-# requires Rust stable
-cargo build --release
+curl -fsSL -o kovax-mcp https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-linux-x86_64
+chmod +x kovax-mcp
 ```
+
+**macOS (Apple Silicon)**
+
+```bash
+curl -fsSL -o kovax-mcp https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-macos-aarch64
+chmod +x kovax-mcp
+```
+
+Each file has a `.sha256` next to it on the same release. The `command` in the client config below is the full path of the file you downloaded.
 
 ### Docker
 
@@ -73,9 +89,7 @@ To use the stub backend (for testing without a real browser):
 KOVAX_BACKEND=stub kovax-mcp
 ```
 
-**Firefox backend is currently unavailable.** Session isolation requires browser contexts (`create_browser_context`), which WebDriver BiDi does not support. Selecting `KOVAX_BACKEND=firefox` will refuse to start with a clear error rather than run sessions in a shared cookie jar.
-
-Firefox support will be restored when BiDi user contexts (`browser.createUserContext`) are implemented.
+`KOVAX_BACKEND=firefox` exits at startup. WebDriver BiDi cannot isolate sessions, so Kovax does not open one shared cookie jar instead.
 
 ## Visual browser mode
 
@@ -97,7 +111,7 @@ Add to `%APPDATA%\zed\settings.json` (Windows) or `~/.config/zed/settings.json` 
 {
   "context_servers": {
     "kovax": {
-      "command": "path/to/kovax-mcp",
+      "command": "C:/path/kovax-mcp.exe",
       "env": {
         "RUST_LOG": "info"
       }
@@ -112,7 +126,7 @@ Add to `%APPDATA%\zed\settings.json` (Windows) or `~/.config/zed/settings.json` 
 {
   "mcpServers": {
     "kovax": {
-      "command": "path/to/kovax-mcp"
+      "command": "C:/path/kovax-mcp.exe"
     }
   }
 }
@@ -155,8 +169,6 @@ Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
 
 ## Comparison
 
-Memory and speed multiples against other products are not claimed here. Those older figures were estimates.
-
 | | **Kovax** | Browser Use | Firecrawl | Playwright MCP |
 |---|---------|-------------|-----------|----------------|
 | Shape | Local MCP binary | Python library | Cloud API | MCP server |
@@ -164,17 +176,7 @@ Memory and speed multiples against other products are not claimed here. Those ol
 | Policy on navigation | On by default | No | Basic filters | No |
 | Runs on your machine | Yes | Yes | No | Yes |
 
-**Kovax advantages:**
-- Observations are an accessibility tree or markdown. Token counts versus raw HTML and a screenshot workflow are in the table below. Reproduce with `python benchmarks/token_benchmark.py`.
-- One shared Chrome process, with a browser context per session.
-- The binary has no Python or Node runtime. Chrome or Chromium must be installed for the CDP backend.
-
-**Security model:**
-- Navigation is rejected when the host is private, loopback, or link-local, or when DNS fails or returns such an address.
-- Chrome sessions each get a browser context and cannot touch another session's tabs.
-- Custom extractors run only if `evaluate_js` is enabled.
-- Redirects and script-driven navigations are checked after the request; blocking them before it is planned via CDP Fetch interception.
-- Host allowlists, audit, rate limits, content blocking, and cookie persistence are in the binary and off until configured.
+Token counts versus raw HTML and a screenshot workflow are in the table below. Reproduce with `python benchmarks/token_benchmark.py`.
 
 **Known limitations:**
 - `KOVAX_BACKEND=firefox` refuses to start. WebDriver BiDi has no browser-context isolation, so Kovax does not open a shared cookie jar instead.
@@ -189,8 +191,6 @@ See [`docs/COMPARISON.md`](docs/COMPARISON.md) for the detailed comparison.
 Same page, different formats. This is the token benchmark, not a latency comparison with another agent framework.
 
 <!-- BENCHMARK_RESULTS_START -->
-*Auto-updated by CI*
-
 | Format | Tokens | vs Kovax a11y |
 |--------|-------:|--------------:|
 | Kovax a11y tree | 495 | 1.0x (baseline) |
@@ -231,9 +231,9 @@ extract_list → see available extractors
 extract(extractor="links") → run on current page
 ```
 
-## Enterprise features
+## Optional features
 
-All enterprise features are **off by default** — enable in `config/default.toml`:
+These stay off until set in `config/default.toml`:
 
 ### Audit log
 ```toml
