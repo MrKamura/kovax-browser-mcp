@@ -1,6 +1,6 @@
 use anyhow::Result;
 use kovax_mcp::{
-    browser::{BrowserBackend, ServoBackend, StubBackend},
+    browser::{BrowserBackend, ServoBackend},
     AppConfig, AuditLog, ContentBlocker, CookieStore, KovaxServer, RateLimiter,
 };
 use rmcp::{
@@ -30,8 +30,33 @@ async fn main() -> Result<()> {
     let config = AppConfig::load();
     let policy = config.to_policy_config();
     let backend_kind = config.resolve_backend_kind();
+    let transport_kind = config.resolve_transport_kind();
 
     tracing::info!("backend kind: {backend_kind}");
+
+    match backend_kind.as_str() {
+        "servo" | "" => {}
+        other => {
+            anyhow::bail!(
+                "backend '{other}' is not supported. \
+                 Kovax is Servo-only (single-agent). Use KOVAX_BACKEND=servo \
+                 (stub/cdp/firefox were removed)."
+            );
+        }
+    }
+
+    let http_bind = config.resolve_bind();
+    let http_token = config.resolve_http_token();
+    let http_port = config.resolve_port();
+    if transport_kind == "http"
+        && !AppConfig::is_loopback_bind(&http_bind)
+        && http_token.is_none()
+    {
+        anyhow::bail!(
+            "refusing to bind to non-loopback address {http_bind} without KOVAX_HTTP_TOKEN. \
+             Set KOVAX_HTTP_TOKEN or use KOVAX_BIND=127.0.0.1"
+        );
+    }
 
     // Phase 2: audit, rate limiting, content blocking, cookie persistence
     let cookies_dir = config.resolve_cookies_dir();
@@ -70,22 +95,8 @@ async fn main() -> Result<()> {
     let policy_for_backend =
         std::sync::Arc::new(kovax_mcp::policy::PolicyGuard::new(policy.clone()));
 
-    let backend: Arc<dyn BrowserBackend> = match backend_kind.as_str() {
-        "stub" => {
-            tracing::info!("using stub backend");
-            Arc::new(StubBackend::new())
-        }
-        "cdp" | "firefox" => {
-            anyhow::bail!(
-                "Chrome/CDP and Firefox backends were removed. \
-                 Kovax is Servo-only (single-agent). Use KOVAX_BACKEND=servo or stub."
-            );
-        }
-        _ => {
-            tracing::info!("using Servo backend (single-agent, shared cookie jar)");
-            Arc::new(ServoBackend::new(policy_for_backend)?)
-        }
-    };
+    tracing::info!("using Servo backend (single-agent, shared cookie jar)");
+    let backend: Arc<dyn BrowserBackend> = Arc::new(ServoBackend::new(policy_for_backend)?);
 
     let server = KovaxServer::with_backend(
         policy,
@@ -99,21 +110,11 @@ async fn main() -> Result<()> {
     )
     .await?;
 
-    let transport_kind = config.resolve_transport_kind();
-
     match transport_kind.as_str() {
         "http" => {
-            let port = config.resolve_port();
-            let bind = config.resolve_bind();
-            let token = config.resolve_http_token();
-
-            // Security: refuse to bind to a non-loopback address without a token.
-            if !AppConfig::is_loopback_bind(&bind) && token.is_none() {
-                anyhow::bail!(
-                    "refusing to bind to non-loopback address {bind} without KOVAX_HTTP_TOKEN. \
-                     Set KOVAX_HTTP_TOKEN or use KOVAX_BIND=127.0.0.1"
-                );
-            }
+            let port = http_port;
+            let bind = http_bind;
+            let token = http_token;
 
             tracing::info!("transport: streamable HTTP on {bind}:{port}");
             if token.is_some() {

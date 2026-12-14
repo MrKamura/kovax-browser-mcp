@@ -46,7 +46,7 @@ KOVAX_HTTP_TOKEN=$token docker compose up --build
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `KOVAX_BACKEND` | `servo` | `servo` or `stub` |
+| `KOVAX_BACKEND` | `servo` | Must be `servo` |
 | `KOVAX_TRANSPORT` | `stdio` | `stdio` or `http` |
 | `KOVAX_PORT` | `3000` | HTTP port |
 | `KOVAX_BIND` | `127.0.0.1` | HTTP bind |
@@ -57,7 +57,7 @@ KOVAX_HTTP_TOKEN=$token docker compose up --build
 | `KOVAX_AUDIT_LOG` | — | Audit log path |
 | `RUST_LOG` | `info` | Log level |
 
-Removed env vars from the Chrome era: `KOVAX_CDP_URL`, `KOVAX_PROXY`, `KOVAX_HEADLESS`.
+Removed: `KOVAX_BACKEND=stub` / `cdp` / `firefox`, `KOVAX_CDP_URL`, `KOVAX_PROXY`, `KOVAX_HEADLESS`.
 
 ## Configuration file
 

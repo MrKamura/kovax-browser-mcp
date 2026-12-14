@@ -504,7 +504,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         <p class="sub" style="margin-top: 18px;" data-i18n="start_note" data-i18n-html="1">
           <span class="mono">GET /health</span> means the process is up.
           <span class="mono">GET /ready</span> returns 503 when the Servo backend is unhealthy.
-          Backend is Servo (or stub for tests). Multi-session tools are removed.
+          Backend is Servo only. Multi-session tools are removed.
         </p>
       </div>
     </section>
@@ -720,7 +720,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         start_sub: "Сборка на Linux x86_64 (Servo). Укажите MCP-клиенту путь к <span class=\"mono\">target/release/kovax-mcp</span>.",
         start_stdio: "Локальный хост, stdio",
         start_http: "HTTP. Публичный адрес требует токен.",
-        start_note: "<span class=\"mono\">GET /health</span> значит, что процесс жив. <span class=\"mono\">GET /ready</span> возвращает 503, когда бэкенд Servo нездоров. Бэкенд — Servo (или stub для тестов). Multi-session инструменты удалены.",
+        start_note: "<span class=\"mono\">GET /health</span> значит, что процесс жив. <span class=\"mono\">GET /ready</span> возвращает 503, когда бэкенд Servo нездоров. Бэкенд — только Servo. Multi-session инструменты удалены.",
         cmp_title: "Где это стоит",
         cmp_sub: "Цифры токенов выше из <span class=\"mono\">python benchmarks/token_benchmark.py</span>. Они сравнивают форматы одной синтетической страницы. Кратности памяти и скорости против этих продуктов здесь не приводятся.",
         cmp_shape: "Форма",

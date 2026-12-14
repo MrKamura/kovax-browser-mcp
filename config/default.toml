@@ -16,8 +16,7 @@ default_format = "a11y" # a11y | markdown | both
 max_snapshot_chars = 48000
 
 [backend]
-# servo (default) | stub (in-memory fake for tests)
-# Set KOVAX_BACKEND=stub for tests without Servo
+# Servo only (single-agent)
 kind = "servo"
 
 [transport]

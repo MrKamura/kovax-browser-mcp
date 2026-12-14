@@ -1,10 +1,8 @@
-//! Browser backend abstraction — agents never depend on Stub/Servo details.
+//! Browser backend abstraction — agents use Servo through this trait.
 
 mod servo;
-mod stub;
 
 pub use servo::ServoBackend;
-pub use stub::StubBackend;
 
 use crate::error::Result;
 use async_trait::async_trait;
@@ -14,7 +12,6 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "lowercase")]
 pub enum BackendKind {
     #[default]
-    Stub,
     Servo,
 }
 

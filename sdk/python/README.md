@@ -32,6 +32,6 @@ asyncio.run(main())
 
 - Python 3.10+
 - `kovax-mcp` binary in PATH (or specify `binary_path`)
-- Linux Servo build for the default backend (`backend="stub"` for tests)
+- Linux Servo build (`backend="servo"` only)
 
 There are no multi-session APIs (`session_new` / `session_list` / `session_close`).

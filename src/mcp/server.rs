@@ -1,5 +1,5 @@
 use crate::audit::AuditLog;
-use crate::browser::{format_a11y_tree, BrowserBackend, StubBackend};
+use crate::browser::{format_a11y_tree, BrowserBackend};
 use crate::content_block::ContentBlocker;
 use crate::cookie_store::CookieStore;
 use crate::error::KovaxError;
@@ -90,41 +90,12 @@ pub struct KovaxServer {
 }
 
 impl KovaxServer {
-    pub fn new(policy: PolicyConfig) -> Self {
-        Self::with_extractors(policy, Vec::new())
+    /// Tool metadata without starting Servo (for annotation / schema tests).
+    pub fn tool_router_for_tests() -> ToolRouter<Self> {
+        Self::tool_router()
     }
 
-    pub fn with_extractors(
-        policy: PolicyConfig,
-        extractor_defs: Vec<crate::extractor::ExtractorDef>,
-    ) -> Self {
-        let policy = Arc::new(PolicyGuard::new(policy));
-        let backend: Arc<dyn BrowserBackend> = Arc::new(StubBackend::new());
-        let runtime = futures::executor::block_on(BrowserRuntime::new(
-            policy,
-            backend,
-            Arc::new(CookieStore::new("")),
-            None,
-        ))
-        .expect("stub BrowserRuntime");
-        Self {
-            runtime: Arc::new(runtime),
-            audit: Arc::new(AuditLog::new(None)),
-            rate_limiter: Arc::new(RateLimiter::new(crate::ratelimit::RateLimitConfig {
-                max_navigations_per_min: 0,
-                max_snapshots_per_min: 0,
-                max_clicks_per_min: 0,
-                max_fills_per_min: 0,
-            })),
-            content_blocker: Arc::new(ContentBlocker::new(
-                &crate::content_block::ContentBlockConfig::default(),
-            )),
-            extractors: Arc::new(ExtractorRegistry::with_custom(&extractor_defs)),
-            tool_router: Self::tool_router(),
-        }
-    }
-
-    /// Fully configured single-agent server (Servo or Stub backend).
+    /// Fully configured single-agent Servo server.
     pub async fn with_backend(
         policy: PolicyConfig,
         backend: Arc<dyn BrowserBackend>,

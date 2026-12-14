@@ -1,6 +1,6 @@
-//! Single-agent BrowserRuntime with the stub backend.
+//! Single-agent BrowserRuntime with the Servo backend.
 
-use kovax_mcp::browser::StubBackend;
+use kovax_mcp::browser::ServoBackend;
 use kovax_mcp::cookie_store::CookieStore;
 use kovax_mcp::policy::{PolicyConfig, PolicyGuard};
 use kovax_mcp::session::BrowserRuntime;
@@ -9,7 +9,7 @@ use std::sync::Arc;
 #[tokio::test]
 async fn runtime_creates_active_tab() {
     let policy = Arc::new(PolicyGuard::new(PolicyConfig::default()));
-    let backend = Arc::new(StubBackend::new());
+    let backend = Arc::new(ServoBackend::new(policy.clone()).expect("ServoBackend"));
     let runtime = BrowserRuntime::new(policy, backend, Arc::new(CookieStore::new("")), None)
         .await
         .unwrap();
@@ -24,7 +24,7 @@ async fn runtime_creates_active_tab() {
 #[tokio::test]
 async fn runtime_focus_tab() {
     let policy = Arc::new(PolicyGuard::new(PolicyConfig::default()));
-    let backend = Arc::new(StubBackend::new());
+    let backend = Arc::new(ServoBackend::new(policy.clone()).expect("ServoBackend"));
     let runtime = BrowserRuntime::new(policy, backend, Arc::new(CookieStore::new("")), None)
         .await
         .unwrap();

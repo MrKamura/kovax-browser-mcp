@@ -9,15 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Breaking:** Servo is the default embedded backend (single-agent). One process shares one cookie jar. Linux x86_64 is the supported build target.
+- **Breaking:** Servo is the only embedded backend (single-agent). One process shares one cookie jar. Linux x86_64 is the supported build target.
 - Docs, landing page, SDKs, Docker, and `server.json` describe the Servo single-agent contract (no Chrome/Windows release path).
 
 ### Removed
 
-- **Breaking:** Chrome/CDP backend (`chromiumoxide`), Lightpanda integration tests, and multi-session MCP tools (`session_new` / `session_list` / `session_close`).
+- **Breaking:** Stub backend (`KOVAX_BACKEND=stub`), Chrome/CDP (`chromiumoxide`), Lightpanda tests, and multi-session MCP tools (`session_new` / `session_list` / `session_close`).
 - Session isolation / `SessionBackend` / browser contexts.
 - Optional `servo` cargo feature gate (Servo is a required dependency).
-- Firefox backend path (still exits if selected; message points at Servo/stub).
+- Firefox backend path (exits if selected; message points at Servo).
 
 ## [1.0.1] - 2026-12-14
 

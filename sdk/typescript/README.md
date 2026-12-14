@@ -48,7 +48,7 @@ await kovax.stop();
 ```typescript
 new KovaxClient(options?: {
   binaryPath?: string;  // Path to kovax-mcp binary (default: "kovax-mcp")
-  backend?: "stub" | "servo";  // Backend (default: "servo")
+  backend?: "servo";  // Only Servo is supported
   env?: Record<string, string>;  // Additional env vars
 })
 ```
@@ -73,4 +73,4 @@ There are no multi-session methods (`sessionNew` / `sessionList` / `sessionClose
 
 - Node.js 18+
 - `kovax-mcp` binary in PATH (or specify `binaryPath`)
-- Linux Servo build for the default backend (`KOVAX_BACKEND=stub` for tests)
+- Linux Servo build

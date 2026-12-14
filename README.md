@@ -18,15 +18,14 @@ Embeds **Servo** (no Chrome). One process = one cookie jar (**single-agent**). C
 | MCP stdio server (`rmcp`) | ✅ |
 | Streamable HTTP transport | ✅ |
 | Single-agent tabs / policy | ✅ |
-| Stub browser backend | ✅ in-memory fake for tests |
-| Servo embed | ✅ default; one process-wide cookie jar |
+| Servo embed | ✅ only backend; one process-wide cookie jar |
 | Cookie persistence | ✅ shipped, off until configured (one profile) |
 | Audit log | ✅ shipped, off until configured |
 | Rate limiting | ✅ shipped, off until configured |
 | Content blocking | ✅ shipped, off until configured |
 | Python / TypeScript SDK | ✅ single-agent (no session tools) |
 | Docker deployment | ✅ (build on Linux) |
-| Chrome / CDP | ❌ removed |
+| Stub / Chrome / CDP | ❌ removed |
 
 ## Download
 
@@ -79,19 +78,12 @@ See `examples/zed-settings.json` for a complete example.
 
 To build from source, see [`docs/build-from-source.md`](docs/build-from-source.md).
 
-## Backend selection
+## Backend
 
-| Backend | Role |
-|---------|------|
-| **Servo** | Default. Embedded browser engine. One cookie jar per process (single-agent). |
-| **Stub** | In-memory fake for tests. |
+Only **Servo** is supported (embedded engine, one cookie jar per process).
 
 ```bash
-# Servo (default)
-KOVAX_BACKEND=servo kovax-mcp
-
-# Stub: tests without Servo runtime pages
-KOVAX_BACKEND=stub kovax-mcp
+KOVAX_BACKEND=servo kovax-mcp   # default; other values refuse to start
 ```
 
 ## Docker
@@ -239,7 +231,7 @@ profile = "default"   # single-agent profile label
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `KOVAX_BACKEND` | `servo` | Browser backend: `servo` or `stub` |
+| `KOVAX_BACKEND` | `servo` | Must be `servo` (stub/cdp/firefox refuse to start) |
 | `KOVAX_TRANSPORT` | `stdio` | Transport: `stdio` or `http` |
 | `KOVAX_PORT` | `3000` | HTTP transport port |
 | `KOVAX_BIND` | `127.0.0.1` | HTTP transport bind address (loopback by default) |
@@ -325,15 +317,15 @@ Host allowlists, audit, rate limits, content blocking, and cookie persistence st
 See [`docs/architecture.md`](docs/architecture.md), [`docs/deployment.md`](docs/deployment.md), and [`docs/servo-implementation.md`](docs/servo-implementation.md).
 
 ```
-Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► BrowserBackend
-                 │                              │
-            RateLimiter                      Stub | Servo
+Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► ServoBackend
+                 │
+            RateLimiter
             AuditLog
             ContentBlocker
             CookieStore
 ```
 
-Servo is the default embed. Stub is the test fake.
+Servo is the only backend.
 
 ## Try it before you install
 

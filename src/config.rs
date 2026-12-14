@@ -80,7 +80,7 @@ impl Default for ObservationSection {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
 pub struct BackendSection {
-    /// `servo` (default) or `stub` (tests).
+    /// Always `servo` (only supported backend).
     pub kind: String,
 }
 

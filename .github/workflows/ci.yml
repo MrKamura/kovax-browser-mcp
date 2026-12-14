@@ -65,7 +65,7 @@ jobs:
       - name: Test
         run: cargo test --verbose
 
-      - name: HTTP smoke (stub)
+      - name: HTTP smoke (Servo)
         run: python3 scripts/http_smoke.py --binary target/debug/kovax-mcp
 
   servo-spike:

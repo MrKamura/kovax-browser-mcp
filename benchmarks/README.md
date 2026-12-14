@@ -8,7 +8,7 @@ Benchmarks backing the **"10x fewer tokens"** claim on the [landing page](../doc
 # Python benchmark (no build required)
 python benchmarks/token_benchmark.py
 
-# Rust benchmark (Linux Servo toolchain; stub-friendly unit path)
+# Rust benchmark (Linux Servo toolchain)
 cargo test --test token_benchmark -- --nocapture
 ```
 
@@ -81,7 +81,7 @@ Against raw HTML (the naive scraping approach), Kovax is **5x** more efficient �
 
 To benchmark against real web pages instead of simulated data:
 
-1. Start Kovax with Servo (default) or stub: `KOVAX_BACKEND=servo kovax-mcp`
+1. Start Kovax with Servo: `KOVAX_BACKEND=servo kovax-mcp`
 2. Navigate to a page: `goto(url="https://example.com")`
 3. Get snapshot: `snapshot` → measure chars
 4. Get screenshot: `screenshot` → measure base64 size

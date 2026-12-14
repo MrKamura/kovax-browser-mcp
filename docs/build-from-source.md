@@ -32,11 +32,7 @@ Binary: `target/release/kovax-mcp`.
 ## Run
 
 ```bash
-# Servo (default)
 ./target/release/kovax-mcp
-
-# Stub: in-memory fake for tests
-KOVAX_BACKEND=stub ./target/release/kovax-mcp
 ```
 
 Point the MCP client `command` at the full path of that binary.

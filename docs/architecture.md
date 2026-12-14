@@ -10,8 +10,7 @@ Kovax is an agent-native browser runtime: cheap observations, hard policy defaul
                                      │      BrowserRuntime         │
                                      │           │                 │
                                      │           ▼                 │
-                                     │      BrowserBackend         │
-                                     │       Stub | Servo          │
+                                     │      ServoBackend           │
                                      └─────────────────────────────┘
 ```
 
@@ -20,7 +19,7 @@ Kovax is an agent-native browser runtime: cheap observations, hard policy defaul
 | Module | Role |
 |--------|------|
 | `mcp` | MCP tools (`goto`, `snapshot`, …) |
-| `browser` | `BrowserBackend` trait, Stub + Servo |
+| `browser` | `BrowserBackend` trait + Servo |
 | `session` | `BrowserRuntime` — one backend, active tab |
 | `policy` | URL / SSRF / JS-eval gates |
 | `audit` / `ratelimit` / `content_block` / `cookie_store` | Optional ops controls |
@@ -45,14 +44,9 @@ There are **no** `session_new` / `session_list` / `session_close` tools.
 | **stdio** | Default MCP client spawn |
 | **HTTP** | `KOVAX_TRANSPORT=http` — single agent / remote; still one browser |
 
-## Backends
+## Backend
 
-| Backend | Env | Notes |
-|---------|-----|-------|
-| **Servo** | `KOVAX_BACKEND=servo` (default) | Embedded engine. One process-wide cookie jar. |
-| **Stub** | `KOVAX_BACKEND=stub` | In-memory fake for tests |
-
-Chrome/CDP and Firefox are removed. Details: [`servo-implementation.md`](servo-implementation.md).
+**Servo** only (`KOVAX_BACKEND=servo`). Stub, Chrome/CDP, and Firefox are removed. Details: [`servo-implementation.md`](servo-implementation.md).
 
 Redirect policy is post-load (and optional `NavigationRequest` pass-through).
 
@@ -65,7 +59,7 @@ Redirect policy is post-load (and optional `NavigationRequest` pass-through).
 
 ## Roadmap
 
-1. ~~Stub + MCP stdio~~
+1. ~~Stub + MCP stdio~~ — stub removed; Servo-only
 2. ~~CDP Chrome~~ — removed in favor of Servo
 3. ~~HTTP transport~~
 4. ~~Audit / rate limit / content block / cookies~~

@@ -4,8 +4,8 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 export interface KovaxClientOptions {
   /** Path to kovax-mcp binary. Default: "kovax-mcp" (must be in PATH) */
   binaryPath?: string;
-  /** Backend to use: "servo" or "stub". Default: "servo" */
-  backend?: "stub" | "servo";
+  /** Backend (only "servo" is supported). Default: "servo" */
+  backend?: "servo";
   /** Additional environment variables */
   env?: Record<string, string>;
 }

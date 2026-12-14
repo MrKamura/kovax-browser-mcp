@@ -1,7 +1,6 @@
 //! Every MCP tool publishes the four boolean hints OpenAI's directory requires.
 
-use kovax_mcp::{KovaxServer, PolicyConfig};
-use rmcp::ServerHandler;
+use kovax_mcp::KovaxServer;
 
 fn assert_hints(
     name: &str,
@@ -10,9 +9,9 @@ fn assert_hints(
     idempotent: bool,
     open_world: bool,
 ) {
-    let server = KovaxServer::new(PolicyConfig::default());
-    let tool = server
-        .get_tool(name)
+    let tool = KovaxServer::tool_router_for_tests()
+        .get(name)
+        .cloned()
         .unwrap_or_else(|| panic!("missing tool {name}"));
     let annotations = tool
         .annotations

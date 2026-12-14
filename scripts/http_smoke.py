@@ -2,7 +2,7 @@
 """Production HTTP smoke checks for kovax-mcp (Servo single-agent).
 
 - non-loopback bind without a token refuses to start
-- removed backends (cdp/firefox) refuse to start
+- removed backends (stub/cdp/firefox) refuse to start
 - GET /health and GET /ready return 200 without a token
 - POST /mcp without a bearer token is rejected
 - goto https://127.0.0.1 is rejected by policy
@@ -284,23 +284,18 @@ def main() -> int:
     base_env = os.environ.copy()
     base_env["RUST_LOG"] = "info"
 
-    expect_exit(
-        binary,
-        {**base_env, "KOVAX_BACKEND": "cdp", "KOVAX_TRANSPORT": "stdio"},
-        "Chrome/CDP and Firefox backends were removed",
-        "cdp backend removed",
-    )
-    expect_exit(
-        binary,
-        {**base_env, "KOVAX_BACKEND": "firefox", "KOVAX_TRANSPORT": "stdio"},
-        "Chrome/CDP and Firefox backends were removed",
-        "firefox backend removed",
-    )
+    for removed in ("stub", "cdp", "firefox"):
+        expect_exit(
+            binary,
+            {**base_env, "KOVAX_BACKEND": removed, "KOVAX_TRANSPORT": "stdio"},
+            "not supported",
+            f"{removed} backend removed",
+        )
     expect_exit(
         binary,
         {
             **base_env,
-            "KOVAX_BACKEND": "stub",
+            "KOVAX_BACKEND": "servo",
             "KOVAX_TRANSPORT": "http",
             "KOVAX_BIND": "0.0.0.0",
             "KOVAX_PORT": str(args.port),
@@ -315,11 +310,12 @@ def main() -> int:
         binary,
         {
             **base_env,
-            "KOVAX_BACKEND": "stub",
+            "KOVAX_BACKEND": "servo",
             "KOVAX_TRANSPORT": "http",
             "KOVAX_BIND": "127.0.0.1",
             "KOVAX_PORT": str(args.port),
             "KOVAX_HTTP_TOKEN": token,
+            "LIBGL_ALWAYS_SOFTWARE": "1",
         },
         base,
     )
