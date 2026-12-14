@@ -111,7 +111,7 @@ docker compose up -d
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `KOVAX_BACKEND` | `cdp` | Browser backend: `stub` or `cdp` |
+| `KOVAX_BACKEND` | `cdp` | `cdp` = local Chrome (default); `stub` = in-memory fake for tests. Servo is not available yet. |
 | `KOVAX_HEADLESS` | `true` | `false` to show browser window |
 | `KOVAX_TRANSPORT` | `stdio` | Transport: `stdio` or `http` |
 | `KOVAX_PORT` | `3000` | HTTP transport port |

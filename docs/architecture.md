@@ -58,15 +58,22 @@ HTTP endpoint: `POST /mcp` (Streamable HTTP per MCP spec).
 
 ## Backends
 
+Same MCP tools on every backend. The host sets `KOVAX_BACKEND` (or `backend.kind`); agents do not choose the engine by name.
+
 | Backend | Env var | Description |
 |---------|---------|-------------|
-| **CDP** | `KOVAX_BACKEND=cdp` (default) | Real Chrome/Chromium via DevTools Protocol |
-| **Stub** | `KOVAX_BACKEND=stub` | In-memory fake for dev/tests |
-| **Servo** | — | Future embed |
+| **Stub** | `KOVAX_BACKEND=stub` | In-memory fake for tests and CI. No Chrome and no real pages. |
+| **CDP** | `KOVAX_BACKEND=cdp` (default) | Local Chrome or Chromium via the Chrome DevTools Protocol. Optional: `KOVAX_CDP_URL` / `connect_url` attaches to an already running CDP endpoint (for example Lightpanda). That is still CDP, not a separate cloud backend. |
+| **Servo** | — | Planned embed. Not implemented; only the name is reserved. |
 
-CDP backend options:
-- `KOVAX_HEADLESS=false` — show browser window (default: headless)
+CDP options:
+- `KOVAX_HEADLESS=false` — show the Chrome window (default: headless)
 - `chrome_path` in config — explicit Chrome binary path
+- `KOVAX_CDP_URL` — skip launching Chrome and talk to an existing CDP server
+
+```
+Stub (tests) → CDP (Chrome today) → Servo (later)
+```
 
 ## Design rules
 
@@ -81,6 +88,11 @@ CDP backend options:
 1. ~~Stub backend + MCP stdio~~ ✅
 2. ~~CDP backend (Chrome)~~ ✅
 3. ~~Streamable HTTP transport~~ ✅
-4. Servo embed experiment
-5. Network summary / content blocking tools
-6. Audit log, RBAC, proxy support
+4. ~~Audit log~~ ✅ shipped, off until configured (`KOVAX_AUDIT_LOG` / `[audit]`)
+5. ~~Proxy support~~ ✅ HTTP and SOCKS5 (`KOVAX_PROXY` / `[backend.cdp] proxy`)
+6. ~~Content blocking~~ ✅ shipped, off until configured (`[content_block]`)
+7. ~~Rate limiting and cookie persistence~~ ✅ shipped, off until configured
+8. Servo embed experiment
+9. Pre-request blocking (`Fetch.enable`) for redirects and clicks
+10. RBAC — not started
+11. Network summary tools — not started

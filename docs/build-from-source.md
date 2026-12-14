@@ -27,15 +27,17 @@ cargo +stable-x86_64-pc-windows-gnu build --release
 ## Run
 
 ```bash
-# CDP (default). Chrome or Chromium must be installed.
+# CDP (default): local Chrome or Chromium. This is the real-browser path.
 ./target/release/kovax-mcp
 
-# Stub backend for tests without a browser
+# Stub: in-memory fake for tests. No Chrome, no real pages.
 KOVAX_BACKEND=stub ./target/release/kovax-mcp
 
-# Visible Chrome window
+# Visible Chrome window (still CDP)
 KOVAX_HEADLESS=false ./target/release/kovax-mcp
 ```
+
+Servo is planned and not implemented. Lightpanda, if used, is still the CDP backend via `KOVAX_CDP_URL`.
 
 Point the MCP client `command` at the full path of that binary. Client config examples are in the [README](../README.md#mcp-client-config) and in [`deployment.md`](deployment.md).
 

@@ -18,15 +18,15 @@ Not a human Chrome replacement. Kovax gives agents **cheap observations** (a11y 
 | MCP stdio server (`rmcp`) | ✅ |
 | Streamable HTTP transport | ✅ |
 | Sessions / tabs / policy | ✅ |
-| Stub browser backend | ✅ (dev / tests) |
-| CDP (Chrome / Chromium) | ✅ |
+| Stub browser backend | ✅ in-memory fake for tests; no Chrome |
+| CDP (Chrome / Chromium) | ✅ default; drives local Chrome, or an existing CDP endpoint |
 | Cookie persistence | ✅ shipped, off until configured |
 | Audit log | ✅ shipped, off until configured |
 | Rate limiting | ✅ shipped, off until configured |
 | Content blocking | ✅ shipped, off until configured |
 | Python SDK | ✅ |
 | Docker deployment | ✅ |
-| Servo embed | ⏳ later |
+| Servo embed | ⏳ later; name only, not implemented |
 
 ## Download
 
@@ -118,11 +118,19 @@ To build from source instead, see [`docs/build-from-source.md`](docs/build-from-
 
 ## Backend selection
 
-By default Kovax uses the **CDP** backend (real Chromium via Chrome DevTools Protocol). Chrome or Chromium must be installed.
+Backends are the browser engine behind the same MCP tools. Agents never pick Stub vs CDP vs Servo by name; you set `KOVAX_BACKEND` (or `backend.kind` in the config file).
 
-To use the stub backend (for testing without a real browser):
+| Backend | Role |
+|---------|------|
+| **Stub** | In-memory fake for tests and CI. No Chrome process and no real pages. |
+| **CDP** | Default. Drives local Chrome or Chromium over the Chrome DevTools Protocol. Optional: connect to an already running CDP endpoint with `KOVAX_CDP_URL` (for example Lightpanda). That is still the CDP backend, not a separate cloud product. |
+| **Servo** | Planned embed. Not implemented yet; only the name exists in the status table and architecture diagram. |
 
 ```bash
+# CDP (default). Chrome or Chromium must be installed.
+KOVAX_BACKEND=cdp kovax-mcp
+
+# Stub: tests without a browser
 KOVAX_BACKEND=stub kovax-mcp
 ```
 
@@ -275,9 +283,9 @@ allow_domains = ["trusted.com"]
 dir = "./cookies"   # saves login sessions per label
 ```
 
-## Lightpanda (lightweight browser)
+## Lightpanda (optional CDP endpoint)
 
-[Lightpanda](https://lightpanda.io) is a separate headless browser. Kovax can connect to a running Lightpanda instance instead of launching Chrome:
+[Lightpanda](https://lightpanda.io) is a separate headless browser. It is not a Kovax backend of its own. Kovax stays on **CDP** and connects to Lightpanda's CDP port instead of launching Chrome:
 
 ```bash
 # Start Lightpanda CDP server
@@ -415,6 +423,8 @@ Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► BrowserBacken
             ContentBlocker
             CookieStore
 ```
+
+Stub is the test fake, CDP is local Chrome today (and optional connect to another CDP endpoint), Servo is the later embed.
 
 ## Try it before you install
 
