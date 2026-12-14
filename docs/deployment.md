@@ -111,7 +111,7 @@ docker compose up -d
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `KOVAX_BACKEND` | `cdp` | `cdp` = local Chrome (default); `stub` = in-memory fake for tests. Servo is not available yet. |
+| `KOVAX_BACKEND` | `cdp` | `cdp` = local Chrome (default); `stub` = in-memory fake for tests. `servo` exits at startup (no session cookie isolation in servo 0.1.0; needs `--features servo` to even link the crate). |
 | `KOVAX_HEADLESS` | `true` | `false` to show browser window |
 | `KOVAX_TRANSPORT` | `stdio` | Transport: `stdio` or `http` |
 | `KOVAX_PORT` | `3000` | HTTP transport port |

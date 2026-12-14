@@ -1,0 +1,58 @@
+# Manual / optional Servo feature build. Not part of the default CI matrix.
+name: Servo spike
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "examples/servo_cookie_spike.rs"
+      - "src/main.rs"
+      - ".github/workflows/servo.yml"
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+  LIBGL_ALWAYS_SOFTWARE: "1"
+
+jobs:
+  servo-cookie-spike:
+    name: Build + cookie isolation spike
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Servo system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential ca-certificates clang cmake curl g++ git gperf \
+            libdbus-1-dev libegl1-mesa-dev libfreetype6-dev libgl1-mesa-dri \
+            libgles2-mesa-dev libglib2.0-dev libharfbuzz-dev liblzma-dev \
+            libudev-dev libunwind-dev libvulkan1 libx11-dev libxcb-render0-dev \
+            libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-x11-0 libxkbcommon0 \
+            libxmu-dev libxmu6 llvm-dev m4 xorg-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            libgstreamer-plugins-base1.0-dev libgstreamer-plugins-good1.0-dev
+
+      - name: Cache cargo
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-servo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-servo-
+
+      - name: cargo check --features servo
+        run: cargo check --features servo --verbose
+
+      - name: Run cookie isolation spike
+        run: cargo run --example servo_cookie_spike --features servo --verbose

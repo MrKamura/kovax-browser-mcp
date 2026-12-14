@@ -26,7 +26,7 @@ Not a human Chrome replacement. Kovax gives agents **cheap observations** (a11y 
 | Content blocking | ✅ shipped, off until configured |
 | Python SDK | ✅ |
 | Docker deployment | ✅ |
-| Servo embed | ⏳ later; name only, not implemented |
+| Servo embed | ❌ not implemented: no session isolation (servo 0.1.0 shares one cookie jar; no per-WebView user context API) |
 
 ## Download
 
@@ -124,7 +124,7 @@ Backends are the browser engine behind the same MCP tools. Agents never pick Stu
 |---------|------|
 | **Stub** | In-memory fake for tests and CI. No Chrome process and no real pages. |
 | **CDP** | Default. Drives local Chrome or Chromium over the Chrome DevTools Protocol. Optional: connect to an already running CDP endpoint with `KOVAX_CDP_URL` (for example Lightpanda). That is still the CDP backend, not a separate cloud product. |
-| **Servo** | Planned embed. Not implemented yet; only the name exists in the status table and architecture diagram. |
+| **Servo** | Not implemented: no session isolation. `servo` 0.1.0 has no per-session cookie jar / user context API, so `KOVAX_BACKEND=servo` exits at startup (optional `--features servo` only gates the dependency). |
 
 ```bash
 # CDP (default). Chrome or Chromium must be installed.
@@ -424,7 +424,7 @@ Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► BrowserBacken
             CookieStore
 ```
 
-Stub is the test fake, CDP is local Chrome today (and optional connect to another CDP endpoint), Servo is the later embed.
+Stub is the test fake, CDP is local Chrome today (and optional connect to another CDP endpoint), Servo is gated behind `--features servo` but refuses to start until the crate exposes per-session cookie isolation.
 
 ## Try it before you install
 

@@ -88,20 +88,27 @@ async fn main() -> Result<()> {
         "servo" => {
             #[cfg(feature = "servo")]
             {
-                tracing::info!("using Servo backend (experimental)");
-                // TODO: Phase 1 — create ServoBackend and wire into KovaxServer.
-                // Blocked on Phase 0 cookie isolation spike.
+                // Phase 0: servo 0.1.0 has no per-session cookie jar API.
+                // WebViewBuilder exposes no user context / temporary session;
+                // SiteDataManager only has process-wide public (+ private) jars.
+                // Separate WebViews still share that jar, so BrowserBackend is
+                // not implemented. Same isolation contract as firefox.
                 anyhow::bail!(
-                    "Servo backend is experimental and not yet implemented. \
-                     Use KOVAX_BACKEND=cdp or KOVAX_BACKEND=stub instead."
+                    "Servo backend is not available: session isolation requires a \
+                     per-session cookie jar (browser context / user context), which \
+                     servo 0.1.0 does not expose. Sessions would share a single cookie \
+                     jar, violating the isolation contract. Use KOVAX_BACKEND=cdp or \
+                     KOVAX_BACKEND=stub instead."
                 );
             }
             #[cfg(not(feature = "servo"))]
             {
                 anyhow::bail!(
-                    "Servo backend requires --features servo. \
+                    "Servo backend was built without --features servo. \
                      Rebuild with: cargo build --features servo. \
-                     Use KOVAX_BACKEND=cdp or KOVAX_BACKEND=stub instead."
+                     Note: even with the feature, Servo refuses to start until the \
+                     crate exposes per-session cookie isolation. Use KOVAX_BACKEND=cdp \
+                     or KOVAX_BACKEND=stub instead."
                 );
             }
         }

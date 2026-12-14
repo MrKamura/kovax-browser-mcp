@@ -64,7 +64,7 @@ Same MCP tools on every backend. The host sets `KOVAX_BACKEND` (or `backend.kind
 |---------|---------|-------------|
 | **Stub** | `KOVAX_BACKEND=stub` | In-memory fake for tests and CI. No Chrome and no real pages. |
 | **CDP** | `KOVAX_BACKEND=cdp` (default) | Local Chrome or Chromium via the Chrome DevTools Protocol. Optional: `KOVAX_CDP_URL` / `connect_url` attaches to an already running CDP endpoint (for example Lightpanda). That is still CDP, not a separate cloud backend. |
-| **Servo** | — | Planned embed. Not implemented; only the name is reserved. |
+| **Servo** | `KOVAX_BACKEND=servo` | Not implemented: no session isolation. `servo` 0.1.0 exposes only process-wide public/private jars via `SiteDataManager`; `WebViewBuilder` has no user context. Startup bails (same contract as a shared cookie jar). Optional cargo feature `servo`. |
 
 CDP options:
 - `KOVAX_HEADLESS=false` — show the Chrome window (default: headless)
@@ -72,7 +72,7 @@ CDP options:
 - `KOVAX_CDP_URL` — skip launching Chrome and talk to an existing CDP server
 
 ```
-Stub (tests) → CDP (Chrome today) → Servo (later)
+Stub (tests) → CDP (Chrome today) → Servo (blocked: no session isolation in 0.1.0)
 ```
 
 ## Design rules
@@ -93,7 +93,7 @@ Stub (tests) → CDP (Chrome today) → Servo (later)
 6. ~~Content blocking~~ ✅ shipped, off until configured (`[content_block]`)
 7. ~~Rate limiting and cookie persistence~~ ✅ shipped, off until configured
 8. ~~Pre-request blocking (`Fetch.enable`) for Document navigations~~ ✅ redirects and link clicks checked before send; non-Document subresources not gated
-9. Servo embed experiment
+9. Servo embed experiment — stopped: crate 0.1.0 has no per-session cookie isolation API; backend refuses to start
 10. Fetch-gate non-Document subresources (scripts, images, XHR)
 11. RBAC — not started
 12. Network summary tools — not started

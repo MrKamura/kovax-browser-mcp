@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Optional cargo feature `servo` (dependency gated). `KOVAX_BACKEND=servo` still exits at startup: servo 0.1.0 has no per-session cookie isolation API.
 - CDP `Fetch.enable` pre-request checks for Document navigations (goto redirects and link clicks). Denied URLs fail before Chrome sends the request. Post-navigation policy check remains as a second line of defense.
 
 ### Removed

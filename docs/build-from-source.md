@@ -37,7 +37,19 @@ KOVAX_BACKEND=stub ./target/release/kovax-mcp
 KOVAX_HEADLESS=false ./target/release/kovax-mcp
 ```
 
-Servo is planned and not implemented. Lightpanda, if used, is still the CDP backend via `KOVAX_CDP_URL`.
+### Experimental Servo feature
+
+CDP remains the default. Servo is an optional cargo feature only; it is not part of the normal release build or CI matrix.
+
+```bash
+cargo build --release --features servo
+```
+
+Even with `--features servo`, `KOVAX_BACKEND=servo` refuses to start: `servo` 0.1.0 has no per-session cookie jar / user context API (`WebViewBuilder` cannot give each session its own jar; `SiteDataManager` is process-wide public/private only). Sessions would share cookies, which violates Kovax's isolation contract. There is no `BrowserBackend` for Servo until the crate exposes real isolation.
+
+Default CI does not build `--features servo` on every push. There is a separate workflow [`.github/workflows/servo.yml`](../.github/workflows/servo.yml) (`workflow_dispatch`, and PRs that touch the Servo spike paths) that runs `cargo check --features servo` and `examples/servo_cookie_spike` on Ubuntu.
+
+Lightpanda, if used, is still the CDP backend via `KOVAX_CDP_URL`.
 
 Point the MCP client `command` at the full path of that binary. Client config examples are in the [README](../README.md#mcp-client-config) and in [`deployment.md`](deployment.md).
 
