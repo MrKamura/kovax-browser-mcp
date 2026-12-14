@@ -783,10 +783,7 @@ async fn cdp_fetch_blocks_navigate_to_loopback() {
         "unexpected error: {msg}"
     );
 
-    let href = backend
-        .evaluate_js(&tab.id, "location.href")
-        .await
-        .unwrap();
+    let href = backend.evaluate_js(&tab.id, "location.href").await.unwrap();
     let href = href.as_str().unwrap_or_default();
     assert!(
         !href.starts_with("http://127.0.0.1:9"),
@@ -827,10 +824,7 @@ async fn cdp_fetch_blocks_click_navigation_to_loopback() {
     // Give Fetch + navigation a moment to settle.
     tokio::time::sleep(std::time::Duration::from_millis(500)).await;
 
-    let href = backend
-        .evaluate_js(&tab.id, "location.href")
-        .await
-        .unwrap();
+    let href = backend.evaluate_js(&tab.id, "location.href").await.unwrap();
     let href = href.as_str().unwrap_or_default();
     assert!(
         !href.starts_with("http://127.0.0.1:9"),
