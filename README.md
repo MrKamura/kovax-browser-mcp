@@ -68,6 +68,8 @@ chmod +x kovax-mcp
 
 Each file has a `.sha256` next to it on the same release. The `command` in the client config below is the full path of the file you downloaded.
 
+To build from source instead, see [`docs/build-from-source.md`](docs/build-from-source.md).
+
 ### Docker
 
 ```bash
@@ -88,8 +90,6 @@ To use the stub backend (for testing without a real browser):
 ```bash
 KOVAX_BACKEND=stub kovax-mcp
 ```
-
-`KOVAX_BACKEND=firefox` exits at startup. WebDriver BiDi cannot isolate sessions, so Kovax does not open one shared cookie jar instead.
 
 ## Visual browser mode
 
@@ -179,7 +179,6 @@ Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
 Token counts versus raw HTML and a screenshot workflow are in the table below. Reproduce with `python benchmarks/token_benchmark.py`.
 
 **Known limitations:**
-- `KOVAX_BACKEND=firefox` refuses to start. WebDriver BiDi has no browser-context isolation, so Kovax does not open a shared cookie jar instead.
 - DNS rebinding is not prevented. Chrome resolves the hostname again on every navigation, including the first `goto`.
 - Pre-request interception (`Fetch.enable`) is not implemented. A redirect or a click can reach a private host before the policy check runs.
 - Content blocking applies to the `goto` URL only, not to subresources.

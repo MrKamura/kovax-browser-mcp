@@ -20,7 +20,6 @@ max_snapshot_chars = 48000
 # stub | cdp
 # - stub: in-memory fake (dev/tests, no real browser)
 # - cdp: real Chromium via Chrome DevTools Protocol
-# KOVAX_BACKEND=firefox exits at startup: WebDriver BiDi cannot isolate sessions.
 # Set KOVAX_BACKEND=stub env var to use stub at runtime
 kind = "cdp"
 
