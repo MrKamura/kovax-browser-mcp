@@ -1,14 +1,12 @@
-//! Browser backend abstraction — agents never depend on Stub/CDP/Servo details.
+//! Browser backend abstraction — agents never depend on Stub/Servo details.
 
-mod cdp;
-mod session_backend;
+mod servo;
 mod stub;
 
-pub use cdp::{CdpBackend, CdpConfig};
-pub use session_backend::SessionBackend;
+pub use servo::ServoBackend;
 pub use stub::StubBackend;
 
-use crate::error::{KovaxError, Result};
+use crate::error::Result;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
@@ -17,7 +15,6 @@ use serde::{Deserialize, Serialize};
 pub enum BackendKind {
     #[default]
     Stub,
-    Cdp,
     Servo,
 }
 
@@ -85,28 +82,6 @@ pub trait BrowserBackend: Send + Sync {
 
     async fn create_tab(&self, url: Option<&str>) -> Result<TabInfo>;
 
-    /// Create a tab in an isolated browser context (separate cookies/cache).
-    /// Default implementation falls back to create_tab for backends without
-    /// context isolation support.
-    async fn create_tab_in_context(&self, _context_id: &str, url: Option<&str>) -> Result<TabInfo> {
-        self.create_tab(url).await
-    }
-
-    /// Create a new isolated browser context. Returns an opaque context ID.
-    /// Default implementation returns an error for backends without context
-    /// isolation support.
-    async fn create_browser_context(&self) -> Result<String> {
-        Err(KovaxError::Backend(
-            "browser context isolation not supported by this backend".into(),
-        ))
-    }
-
-    /// Dispose a browser context and all its tabs.
-    /// Default implementation is a no-op for backends without context support.
-    async fn dispose_browser_context(&self, _context_id: &str) -> Result<()> {
-        Ok(())
-    }
-
     async fn close_tab(&self, tab_id: &str) -> Result<()>;
 
     async fn list_tabs(&self) -> Result<Vec<TabInfo>>;
@@ -117,32 +92,21 @@ pub trait BrowserBackend: Send + Sync {
     async fn screenshot(&self, tab_id: &str) -> Result<Vec<u8>>;
 
     /// Shut down this backend and release all resources.
-    ///
-    /// For session-isolated backends this disposes the browser context.
-    /// For the shared CDP backend this is a no-op (the process
-    /// is shared). Stub is a no-op.
     async fn shutdown(&self) -> Result<()> {
         Ok(())
     }
 
-    /// Whether this backend can serve traffic.
-    ///
-    /// `/health` only means the process is up. `/ready` calls this.
-    /// Stub has nothing to lose. CDP fails when the browser handler has stopped.
+    /// Whether this backend can serve traffic (`GET /ready`).
     async fn health(&self) -> Result<()> {
         Ok(())
     }
 
-    /// Get all cookies for the current page.
     async fn get_cookies(&self, tab_id: &str) -> Result<Vec<PersistedCookie>>;
 
-    /// Set cookies on the current page.
     async fn set_cookies(&self, tab_id: &str, cookies: &[PersistedCookie]) -> Result<()>;
 
-    /// Clear all cookies.
     async fn clear_cookies(&self, tab_id: &str) -> Result<()>;
 
-    /// Execute JavaScript in the page context and return the result as JSON.
     async fn evaluate_js(&self, tab_id: &str, script: &str) -> Result<serde_json::Value>;
 }
 

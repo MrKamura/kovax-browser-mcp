@@ -8,17 +8,36 @@ on:
 env:
   CARGO_TERM_COLOR: always
   BIN_NAME: kovax-mcp
+  LIBGL_ALWAYS_SOFTWARE: "1"
 
 jobs:
   build-linux:
-    name: Build (Linux x86_64)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    name: Build (Linux x86_64 / Servo)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
+
+      - name: Install LLVM and Clang 20
+        uses: KyleMayes/install-llvm-action@v2
+        with:
+          version: "20"
+
+      - name: Install Servo system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential ca-certificates cmake curl g++ git gperf \
+            libdbus-1-dev libegl1-mesa-dev libfreetype6-dev libgl1-mesa-dri \
+            libgles2-mesa-dev libglib2.0-dev libharfbuzz-dev liblzma-dev \
+            libudev-dev libunwind-dev libvulkan1 libx11-dev libxcb-render0-dev \
+            libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-x11-0 libxkbcommon0 \
+            libxmu-dev libxmu6 m4 xorg-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            libgstreamer-plugins-base1.0-dev libgstreamer-plugins-good1.0-dev
 
       - name: Cache cargo
         uses: actions/cache@v5
@@ -27,7 +46,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-release-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-ubuntu2404-servo-release-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-ubuntu2404-servo-release-
 
       - name: Build release
         run: cargo build --release
@@ -46,82 +67,9 @@ jobs:
           name: kovax-mcp-linux-x86_64
           path: dist/
 
-  build-windows:
-    name: Build (Windows x86_64)
-    runs-on: windows-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache cargo
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~\.cargo\registry
-            ~\.cargo\git
-            target
-          key: ${{ runner.os }}-cargo-release-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Build release
-        run: cargo build --release
-
-      - name: Prepare artifact
-        shell: bash
-        run: |
-          ver="${GITHUB_REF_NAME#v}"
-          mkdir -p dist
-          cp target/release/kovax-mcp.exe "dist/${BIN_NAME}-${ver}-windows-x86_64.exe"
-          cd dist
-          sha256sum "${BIN_NAME}-${ver}-windows-x86_64.exe" > "${BIN_NAME}-${ver}-windows-x86_64.exe.sha256"
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v5
-        with:
-          name: kovax-mcp-windows-x86_64
-          path: dist/
-
-  build-macos-arm:
-    name: Build (macOS aarch64)
-    runs-on: macos-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache cargo
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: macos-arm-cargo-release-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Build release
-        run: cargo build --release
-
-      - name: Prepare artifact
-        run: |
-          ver="${GITHUB_REF_NAME#v}"
-          mkdir -p dist
-          cp target/release/kovax-mcp "dist/${BIN_NAME}-${ver}-macos-aarch64"
-          cd dist
-          shasum -a 256 "${BIN_NAME}-${ver}-macos-aarch64" > "${BIN_NAME}-${ver}-macos-aarch64.sha256"
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v5
-        with:
-          name: kovax-mcp-macos-aarch64
-          path: dist/
-
   create-release:
     name: Create GitHub Release
-    needs: [build-linux, build-windows, build-macos-arm]
+    needs: [build-linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write

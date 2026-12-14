@@ -22,7 +22,7 @@ fn est_tokens(chars: usize) -> usize {
 }
 
 /// Build a realistic a11y tree for a medium-complexity article page.
-/// Mirrors what a CDP backend would return for a typical news/blog page.
+/// Mirrors what a browser backend would return for a typical news/blog page.
 fn realistic_article_tree() -> A11yNode {
     let nav_links: Vec<A11yNode> = [
         "Home", "Politics", "Tech", "Science", "Health", "Sports", "Culture",

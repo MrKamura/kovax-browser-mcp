@@ -1,5 +1,8 @@
 use anyhow::Result;
-use kovax_mcp::{AppConfig, AuditLog, ContentBlocker, CookieStore, KovaxServer, RateLimiter};
+use kovax_mcp::{
+    browser::{BrowserBackend, ServoBackend, StubBackend},
+    AppConfig, AuditLog, ContentBlocker, CookieStore, KovaxServer, RateLimiter,
+};
 use rmcp::{
     transport::{
         stdio,
@@ -9,6 +12,7 @@ use rmcp::{
     },
     ServiceExt,
 };
+use std::sync::Arc;
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -35,6 +39,7 @@ async fn main() -> Result<()> {
     if cookie_store.enabled() {
         tracing::info!("cookie persistence enabled: {cookies_dir}");
     }
+    let cookie_profile = config.resolve_cookie_profile();
 
     let audit_path = config.resolve_audit_path();
     let audit = AuditLog::new(audit_path.as_deref());
@@ -62,62 +67,37 @@ async fn main() -> Result<()> {
         tracing::info!("loaded {} custom extractors", extractor_defs.len());
     }
 
-    let server = match backend_kind.as_str() {
-        "cdp" => {
-            tracing::info!("using CDP backend (real Chromium)");
-            let cdp_config = config.to_cdp_config();
-            KovaxServer::with_full_config_and_extractors(
-                policy,
-                cdp_config,
-                cookie_store,
-                audit,
-                rate_limiter,
-                content_blocker,
-                extractor_defs,
-            )
-            .await?
+    let policy_for_backend =
+        std::sync::Arc::new(kovax_mcp::policy::PolicyGuard::new(policy.clone()));
+
+    let backend: Arc<dyn BrowserBackend> = match backend_kind.as_str() {
+        "stub" => {
+            tracing::info!("using stub backend");
+            Arc::new(StubBackend::new())
         }
-        "firefox" => {
+        "cdp" | "firefox" => {
             anyhow::bail!(
-                "Firefox backend is not available: session isolation requires browser \
-                 contexts (create_browser_context), which Firefox/WebDriver BiDi does not \
-                 support yet. Sessions would share a single cookie jar, violating the \
-                 isolation contract. Use KOVAX_BACKEND=cdp or KOVAX_BACKEND=stub instead."
+                "Chrome/CDP and Firefox backends were removed. \
+                 Kovax is Servo-only (single-agent). Use KOVAX_BACKEND=servo or stub."
             );
         }
-        "servo" => {
-            #[cfg(feature = "servo")]
-            {
-                // Phase 0: servo 0.1.0 has no per-session cookie jar API.
-                // WebViewBuilder exposes no user context / temporary session;
-                // SiteDataManager only has process-wide public (+ private) jars.
-                // Ubuntu spike (examples/servo_cookie_spike): RESULT=LEAKED —
-                // document.cookie set in WebView A was visible in WebView B.
-                // BrowserBackend is not implemented. Same contract as firefox.
-                anyhow::bail!(
-                    "Servo backend is not available: session isolation requires a \
-                     per-session cookie jar (browser context / user context), which \
-                     servo 0.1.0 does not expose. Sessions would share a single cookie \
-                     jar, violating the isolation contract. Use KOVAX_BACKEND=cdp or \
-                     KOVAX_BACKEND=stub instead."
-                );
-            }
-            #[cfg(not(feature = "servo"))]
-            {
-                anyhow::bail!(
-                    "Servo backend was built without --features servo. \
-                     Rebuild with: cargo build --features servo. \
-                     Note: even with the feature, Servo refuses to start until the \
-                     crate exposes per-session cookie isolation. Use KOVAX_BACKEND=cdp \
-                     or KOVAX_BACKEND=stub instead."
-                );
-            }
-        }
         _ => {
-            tracing::info!("using stub backend");
-            KovaxServer::with_extractors(policy, extractor_defs)
+            tracing::info!("using Servo backend (single-agent, shared cookie jar)");
+            Arc::new(ServoBackend::new(policy_for_backend)?)
         }
     };
+
+    let server = KovaxServer::with_backend(
+        policy,
+        backend,
+        cookie_store,
+        cookie_profile,
+        audit,
+        rate_limiter,
+        content_blocker,
+        extractor_defs,
+    )
+    .await?;
 
     let transport_kind = config.resolve_transport_kind();
 

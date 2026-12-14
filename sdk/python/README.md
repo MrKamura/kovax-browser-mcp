@@ -1,6 +1,6 @@
 # Kovax Python SDK
 
-Python client for the Kovax MCP browser runtime.
+Python client for the Kovax MCP browser runtime (Servo, single-agent).
 
 ## Install
 
@@ -15,21 +15,14 @@ import asyncio
 from kovax_sdk import KovaxClient
 
 async def main():
-    async with KovaxClient(backend="cdp") as kovax:
-        # Create a session
-        session = await kovax.session_new(label="my-task")
-        sid = session["id"]
-        
-        # Navigate
-        result = await kovax.goto("https://example.com", session_id=sid)
+    async with KovaxClient(backend="servo") as kovax:
+        result = await kovax.goto("https://example.com")
         print(f"Navigated to {result['url']}: {result['title']}")
-        
-        # Get accessibility snapshot
-        snap = await kovax.snapshot(session_id=sid)
+
+        snap = await kovax.snapshot()
         print(snap)
-        
-        # Get markdown
-        md = await kovax.markdown(session_id=sid)
+
+        md = await kovax.markdown()
         print(md)
 
 asyncio.run(main())
@@ -39,4 +32,6 @@ asyncio.run(main())
 
 - Python 3.10+
 - `kovax-mcp` binary in PATH (or specify `binary_path`)
-- For CDP backend: Chrome/Chromium installed
+- Linux Servo build for the default backend (`backend="stub"` for tests)
+
+There are no multi-session APIs (`session_new` / `session_list` / `session_close`).

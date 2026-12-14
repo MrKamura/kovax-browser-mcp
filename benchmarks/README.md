@@ -81,10 +81,10 @@ Against raw HTML (the naive scraping approach), Kovax is **5x** more efficient �
 
 To benchmark against real web pages instead of simulated data:
 
-1. Start Kovax with CDP backend: `KOVAX_BACKEND=cdp kovax-mcp`
+1. Start Kovax with Servo (default) or stub: `KOVAX_BACKEND=servo kovax-mcp`
 2. Navigate to a page: `goto(url="https://example.com")`
-3. Get snapshot: `snapshot(session_id="...")` → measure chars
-4. Get screenshot: `screenshot(session_id="...")` → measure base64 size
+3. Get snapshot: `snapshot` → measure chars
+4. Get screenshot: `screenshot` → measure base64 size
 5. Compare against raw HTML fetched via `curl` or `requests`
 
 The Python benchmark uses simulated data for reproducibility, but the methodology applies directly to real pages.

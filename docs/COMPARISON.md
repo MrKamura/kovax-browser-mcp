@@ -11,7 +11,7 @@ Positioning of Kovax MCP against alternative solutions for browser automation wi
 | **Memory** | ✅ Lower (see note) | ❌ High | N/A (cloud) | ❌ High |
 | **Security** | ✅ 5 default + 5 opt-in | ❌ None | ⚠️ Basic | ❌ None |
 | **Speed** | See note | ❌ Slower | ⚠️ Network | ❌ Slower |
-| **Size** | ✅ 15 MB binary | ❌ Python deps | N/A | ❌ Node.js deps |
+| **Size** | ✅ Single binary (Servo embed) | ❌ Python deps | N/A | ❌ Node.js deps |
 | **MCP native** | ✅ Yes | ❌ No | ❌ No | ✅ Yes |
 | **Self-hosted** | ✅ Yes | ✅ Yes | ❌ Cloud only | ✅ Yes |
 | **No cloud** | ✅ Fully | ✅ Yes | ❌ No | ✅ Yes |
@@ -38,9 +38,9 @@ Reproduce: `python benchmarks/token_benchmark.py`
 
 ### 2. Memory Usage
 
-Kovax runs as a single Rust binary (15 MB) with one shared Chrome process. Each session gets an isolated browser context (CDP) rather than a separate process, so memory scales with the number of open tabs, not sessions.
+Kovax runs as a single Rust binary embedding Servo. One process = one cookie jar (single-agent). Memory scales with open tabs in that process.
 
-Playwright and Puppeteer launch a Chromium process per browser instance. Kovax keeps one Chrome process and opens a browser context per session. Lightpanda is an optional external CDP endpoint, not part of the Kovax binary.
+Playwright and Puppeteer launch Chromium. Older Kovax releases used CDP Chrome with per-session browser contexts; that path is removed.
 
 Specific memory figures require measured benchmarks against each competitor and are not cited here.
 
@@ -53,7 +53,7 @@ Specific memory figures require measured benchmarks against each competitor and 
 | Private/loopback/link-local blocked (literal + DNS + IPv6) | ✅ | ❌ | ⚠️ | ❌ |
 | file:// blocked | ✅ | ❌ | ✅ | ❌ |
 | JS eval gated by policy | ✅ | ❌ | ✅ | ❌ |
-| Session isolation (browser contexts) | ✅ Chrome only | ❌ | ❌ | ✅ |
+| Session isolation (browser contexts) | ❌ single-agent Servo | ❌ | ❌ | ✅ |
 | **Opt-in (off by default):** | | | | |
 | Host allowlists | ⚙️ | ❌ | ⚠️ | ❌ |
 | Audit logging | ⚙️ | ❌ | ⚠️ | ❌ |
@@ -63,14 +63,14 @@ Specific memory figures require measured benchmarks against each competitor and 
 
 **Security model:**
 - Navigation is rejected when the host is private, loopback, or link-local (including IPv6 ULA/link-local/mapped), or when DNS fails or returns such an address.
-- Chrome sessions each get a browser context and cannot touch another session's tabs.
+- Single-agent: one process shares one cookie jar (no multi-session isolation).
 - Custom extractors run only if `evaluate_js` is enabled.
-- Document navigations (including redirects and link clicks) are checked with CDP `Fetch.enable` before the request is sent. Non-Document subresources are not Fetch-gated.
+- Final URL is re-checked after load (not CDP `Fetch.enable`).
 - Audit, rate limits, content blocking, host allowlists, and cookie persistence are in the binary and off until configured.
 
 **Known limitations:**
-- DNS rebinding is not prevented: Chrome resolves the hostname on every navigation (including the first `goto`), not only after a redirect. An attacker controlling DNS can return a different address on each lookup.
-- Non-Document subresources (scripts, images, XHR) are not Fetch-gated. DNS rebinding is not prevented.
+- DNS rebinding is not prevented.
+- Subresources (scripts, images, XHR) are not Fetch-gated.
 - Content blocking applies to the `goto` URL only, not to images, scripts, or other subresources.
 
 ### 4. Performance
@@ -81,9 +81,9 @@ Performance comparisons require measured benchmarks under identical conditions a
 
 | Criterion | Kovax | Browser Use | Firecrawl | Playwright MCP |
 |----------|-------|-------------|-----------|----------------|
-| Installation | Single binary | pip install | Cloud signup | npm install |
-| Dependencies | None | Python 3.10+ | Internet | Node.js 18+ |
-| Binary size | 15 MB | ~50 MB | N/A | ~100 MB |
+| Installation | Build on Linux (Servo) | pip install | Cloud signup | npm install |
+| Dependencies | Servo system libs (Linux) | Python 3.10+ | Internet | Node.js 18+ |
+| Binary size | Servo embed (large) | ~50 MB | N/A | ~100 MB |
 | Self-hosted | ✅ | ✅ | ❌ | ✅ |
 | Offline | ✅ | ✅ | ❌ | ✅ |
 | Docker | ✅ | ✅ | ❌ | ✅ |

@@ -53,21 +53,6 @@ fn assert_hints(
 }
 
 #[test]
-fn session_new_hints() {
-    assert_hints("session_new", false, false, false, false);
-}
-
-#[test]
-fn session_list_hints() {
-    assert_hints("session_list", true, false, true, false);
-}
-
-#[test]
-fn session_close_hints() {
-    assert_hints("session_close", false, true, true, false);
-}
-
-#[test]
 fn goto_hints() {
     assert_hints("goto", false, false, false, true);
 }

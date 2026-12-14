@@ -27,7 +27,7 @@ impl Default for PolicyConfig {
             allow_file: false,
             allow_evaluate_js: false,
             max_tabs_per_session: 8,
-            max_sessions: 16,
+            max_sessions: 1,
             navigation_timeout_ms: 30_000,
         }
     }
