@@ -1,6 +1,7 @@
 # Kovax MCP
 
 [![M8ven Score](https://m8ven.ai/badge/mcp/mrkamura-kovax-mcp-84v8ad?v=02227eb3ade8463397289ae1d12d7b36)](https://m8ven.ai/mcp/mrkamura-kovax-mcp-84v8ad?s=readme)
+[![Listed on Best MCP](https://bestmcp.it/badge/github/MrKamura/kovax-mcp.svg)](https://bestmcp.it/browser-automation/kovax/?utm_source=github&utm_medium=readme_badge&utm_campaign=badge)
 
 ![Kovax MCP 1.0 — agent, transport, policy, one Chrome](./docs-site/cover.jpg)
 
