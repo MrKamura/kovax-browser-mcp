@@ -128,17 +128,16 @@ fn eval_string(servo: &Servo, wake: &WakeFlag, webview: &WebView, script: &str) 
 }
 
 fn main() {
-    println!("servo_cookie_spike: starting (servo {})", env!("CARGO_PKG_VERSION"));
+    println!(
+        "servo_cookie_spike: starting (servo {})",
+        env!("CARGO_PKG_VERSION")
+    );
     println!("servo_cookie_spike: origin={ORIGIN}");
 
     let wake = Arc::new(WakeFlag::default());
     let size = PhysicalSize::new(800, 600);
-    let ctx_a = Rc::new(
-        SoftwareRenderingContext::new(size).expect("SoftwareRenderingContext A"),
-    );
-    let ctx_b = Rc::new(
-        SoftwareRenderingContext::new(size).expect("SoftwareRenderingContext B"),
-    );
+    let ctx_a = Rc::new(SoftwareRenderingContext::new(size).expect("SoftwareRenderingContext A"));
+    let ctx_b = Rc::new(SoftwareRenderingContext::new(size).expect("SoftwareRenderingContext B"));
 
     let servo = ServoBuilder::default()
         .event_loop_waker(Box::new(FlagWaker(wake.clone())))
@@ -160,12 +159,18 @@ fn main() {
     let deadline = Instant::now() + BUDGET;
     println!("servo_cookie_spike: waiting for WebView A load…");
     if !wait_complete(&servo, &wake, &del_a, deadline) {
-        eprintln!("servo_cookie_spike: WebView A load timed out (status={:?})", del_a.load_status.get());
+        eprintln!(
+            "servo_cookie_spike: WebView A load timed out (status={:?})",
+            del_a.load_status.get()
+        );
         std::process::exit(2);
     }
     println!("servo_cookie_spike: waiting for WebView B load…");
     if !wait_complete(&servo, &wake, &del_b, deadline) {
-        eprintln!("servo_cookie_spike: WebView B load timed out (status={:?})", del_b.load_status.get());
+        eprintln!(
+            "servo_cookie_spike: WebView B load timed out (status={:?})",
+            del_b.load_status.get()
+        );
         std::process::exit(2);
     }
 
