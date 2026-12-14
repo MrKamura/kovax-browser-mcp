@@ -140,9 +140,24 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item target\release\kovax-mcp.exe "dist\${env:BIN_NAME}-windows-x86_64.exe"
+
+          # Surfman on Windows LoadLibraryA("libEGL.dll") — ship mozangle ANGLE next to the exe.
+          $egl = Get-ChildItem -Path target\release\build -Recurse -Filter libEGL.dll |
+            Select-Object -First 1
+          if (-not $egl) {
+            throw "libEGL.dll not found under target/release/build (mozangle OUT_DIR)"
+          }
+          $angleDir = $egl.Directory.FullName
+          Write-Host "ANGLE dir: $angleDir"
+          Get-ChildItem $angleDir -Filter *.dll | ForEach-Object {
+            Write-Host "staging $($_.Name)"
+            Copy-Item $_.FullName dist\ -Force
+          }
+
           Get-FileHash "dist\${env:BIN_NAME}-windows-x86_64.exe" -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash.ToLower())  ${env:BIN_NAME}-windows-x86_64.exe" } |
             Set-Content -Encoding ascii "dist\${env:BIN_NAME}-windows-x86_64.exe.sha256"
+          Get-ChildItem dist | Format-Table Name, Length
 
       - uses: actions/upload-artifact@v5
         with:
