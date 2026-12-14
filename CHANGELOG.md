@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Breaking:** Servo is the only embedded backend (single-agent). One process shares one cookie jar. Linux x86_64 is the supported build target.
-- Docs, landing page, SDKs, Docker, and `server.json` describe the Servo single-agent contract (no Chrome/Windows release path).
+- Docs, landing page, SDKs, Docker, and `server.json` describe the Servo single-agent contract.
+- CI workflow **Artifacts**: native Linux / Windows / macOS Servo release binaries uploaded from Actions (no Release tag required).
 
 ### Removed
 

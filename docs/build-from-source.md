@@ -1,6 +1,8 @@
 # Build from source
 
-Supported target: **Linux x86_64** with embedded Servo (single-agent). Windows/macOS are unsupported for this path (no Chrome fallback).
+Primary / best-supported target: **Linux x86_64** with embedded Servo (single-agent).
+
+CI also attempts **native** Windows (MSVC) and macOS (aarch64) Servo builds and uploads Actions artifacts (workflow `Artifacts`) — not cargo-cross from Linux. Those jobs may still fail until Servo deps on the runner are stable; Linux remains the quality gate in `CI`.
 
 ## Requirements
 

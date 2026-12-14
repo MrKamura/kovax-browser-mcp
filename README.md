@@ -29,7 +29,7 @@ Embeds **Servo** (no Chrome). One process = one cookie jar (**single-agent**). C
 
 ## Download
 
-Supported build target is **Linux x86_64** (Servo). Build from source — see [`docs/build-from-source.md`](docs/build-from-source.md). Older Chrome-based release assets are obsolete for this line of development.
+Supported quality-gate target is **Linux x86_64** (Servo). CI workflow **Artifacts** also builds native Windows (MSVC) and macOS (aarch64) binaries when possible and uploads them from the Actions run (no GitHub Release needed). See [`docs/build-from-source.md`](docs/build-from-source.md).
 
 ## Quick start
 

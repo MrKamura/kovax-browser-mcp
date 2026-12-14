@@ -1,0 +1,198 @@
+# Native multi-platform Servo builds (not cargo-cross from Linux).
+# Download Artifacts from the Actions run — no GitHub Release required.
+name: Artifacts
+
+on:
+  push:
+    branches: [master, main]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  BIN_NAME: kovax-mcp
+
+jobs:
+  linux:
+    name: Linux x86_64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install LLVM and Clang 20
+        uses: KyleMayes/install-llvm-action@v2
+        with:
+          version: "20"
+
+      - name: Install Servo system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential ca-certificates cmake curl g++ git gperf \
+            libdbus-1-dev libegl1-mesa-dev libfreetype6-dev libgl1-mesa-dri \
+            libgles2-mesa-dev libglib2.0-dev libharfbuzz-dev liblzma-dev \
+            libudev-dev libunwind-dev libvulkan1 libx11-dev libxcb-render0-dev \
+            libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-x11-0 libxkbcommon0 \
+            libxmu-dev libxmu6 m4 xorg-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            libgstreamer-plugins-base1.0-dev libgstreamer-plugins-good1.0-dev
+
+      - name: Cache cargo
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-ubuntu2404-servo-artifact-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-ubuntu2404-servo-artifact-
+
+      - name: Build release
+        run: cargo build --release
+
+      - name: Pack
+        run: |
+          mkdir -p dist
+          cp target/release/kovax-mcp "dist/${BIN_NAME}-linux-x86_64"
+          chmod +x "dist/${BIN_NAME}-linux-x86_64"
+          (cd dist && sha256sum "${BIN_NAME}-linux-x86_64" > "${BIN_NAME}-linux-x86_64.sha256")
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: kovax-mcp-linux-x86_64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    name: Windows x86_64 (MSVC)
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install LLVM and Clang 20
+        uses: KyleMayes/install-llvm-action@v2
+        with:
+          version: "20.1"
+          directory: ${{ runner.temp }}/llvm
+
+      - name: Set LIBCLANG_PATH
+        shell: pwsh
+        run: |
+          $llvm_bin = Join-Path $env:LLVM_PATH "bin"
+          "LIBCLANG_PATH=$llvm_bin" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "PATH=$llvm_bin;$env:PATH" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Install GStreamer (Servo MSVC deps)
+        shell: pwsh
+        run: |
+          $ver = "1.22.8"
+          $base = "https://github.com/servo/servo-build-deps/releases/download/msvc-deps"
+          $dst = "$env:RUNNER_TEMP\gstreamer"
+          New-Item -ItemType Directory -Force -Path $dst | Out-Null
+          foreach ($name in @(
+            "gstreamer-1.0-msvc-x86_64-$ver.msi",
+            "gstreamer-1.0-devel-msvc-x86_64-$ver.msi"
+          )) {
+            $url = "$base/$name"
+            $msi = Join-Path $dst $name
+            Write-Host "Downloading $url"
+            Invoke-WebRequest -Uri $url -OutFile $msi
+            Start-Process msiexec.exe -Wait -ArgumentList "/i `"$msi`" /qn /norestart"
+          }
+          $gstRoot = "C:\gstreamer\1.0\msvc_x86_64"
+          if (-not (Test-Path $gstRoot)) {
+            $gstRoot = "C:\Program Files\gstreamer\1.0\msvc_x86_64"
+          }
+          "GSTREAMER_1_0_ROOT_MSVC_X86_64=$gstRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "PKG_CONFIG_PATH=$gstRoot\lib\pkgconfig" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "PATH=$gstRoot\bin;$env:PATH" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Cache cargo
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~\.cargo\registry
+            ~\.cargo\git
+            target
+          key: ${{ runner.os }}-win2022-servo-artifact-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-win2022-servo-artifact-
+
+      - name: Build release
+        shell: pwsh
+        run: cargo build --release
+
+      - name: Pack
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target\release\kovax-mcp.exe "dist\${env:BIN_NAME}-windows-x86_64.exe"
+          Get-FileHash "dist\${env:BIN_NAME}-windows-x86_64.exe" -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  ${env:BIN_NAME}-windows-x86_64.exe" } |
+            Set-Content -Encoding ascii "dist\${env:BIN_NAME}-windows-x86_64.exe.sha256"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: kovax-mcp-windows-x86_64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  macos:
+    name: macOS aarch64
+    runs-on: macos-14
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install LLVM and Homebrew deps
+        run: |
+          brew update
+          brew install cmake pkg-config llvm@20 || brew install llvm
+          brew install gstreamer gst-plugins-base gst-plugins-good || true
+          echo "LIBCLANG_PATH=$(brew --prefix llvm)/lib" >> "$GITHUB_ENV"
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+
+      - name: Cache cargo
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-macos14-servo-artifact-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-macos14-servo-artifact-
+
+      - name: Build release
+        run: cargo build --release
+
+      - name: Pack
+        run: |
+          mkdir -p dist
+          cp target/release/kovax-mcp "dist/${BIN_NAME}-macos-aarch64"
+          chmod +x "dist/${BIN_NAME}-macos-aarch64"
+          (cd dist && shasum -a 256 "${BIN_NAME}-macos-aarch64" > "${BIN_NAME}-macos-aarch64.sha256")
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: kovax-mcp-macos-aarch64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
