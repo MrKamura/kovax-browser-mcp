@@ -676,7 +676,8 @@ fn handle_cmd(
                 return;
             };
             tab.webview.paint();
-            let slot: Rc<RefCell<Option<Result<Vec<u8>, String>>>> = Rc::new(RefCell::new(None));
+            let slot: Rc<RefCell<Option<std::result::Result<Vec<u8>, String>>>> =
+                Rc::new(RefCell::new(None));
             let slot_cb = slot.clone();
             tab.webview.take_screenshot(None, move |result| {
                 *slot_cb.borrow_mut() = Some(match result {
@@ -839,11 +840,12 @@ fn eval_js(servo: &Servo, wake: &WakeFlag, webview: &WebView, script: &str) -> R
         }
         wake.wait_and_take(Duration::from_millis(20));
     }
-    match slot.borrow_mut().take() {
+    let out = match slot.borrow_mut().take() {
         Some(Ok(v)) => Ok(v),
         Some(Err(e)) => Err(KovaxError::Backend(format!("JS eval failed: {e}"))),
         None => Err(KovaxError::Backend("JS eval timeout".into())),
-    }
+    };
+    out
 }
 
 fn jsvalue_to_json(val: &JSValue) -> serde_json::Value {
