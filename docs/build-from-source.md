@@ -1,12 +1,25 @@
 # Build from source
 
-The usual install path is a [release binary](https://github.com/MrKamura/kovax-mcp/releases/tag/v1.0.1). Use this page when you want to compile Kovax yourself.
+Supported target: **Linux x86_64** with Servo. Windows/macOS Chrome-era binaries are not the build path for this line of development.
 
 ## Requirements
 
 - Rust stable
-- Chrome or Chromium installed for the default CDP backend
-- On Windows with the GNU toolchain: MinGW and a static CRT, as in the commands below
+- LLVM/Clang **20** (matches Servo/`mozangle` bindgen needs)
+- System packages (Ubuntu 24.04 example):
+
+```bash
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends \
+  build-essential ca-certificates cmake curl g++ git gperf \
+  libdbus-1-dev libegl1-mesa-dev libfreetype6-dev libgl1-mesa-dri \
+  libgles2-mesa-dev libglib2.0-dev libharfbuzz-dev liblzma-dev \
+  libudev-dev libunwind-dev libvulkan1 libx11-dev libxcb-render0-dev \
+  libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-x11-0 libxkbcommon0 \
+  libxmu-dev libxmu6 m4 xorg-dev \
+  gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+  libgstreamer-plugins-base1.0-dev libgstreamer-plugins-good1.0-dev
+```
 
 ## Build
 
@@ -14,41 +27,25 @@ The usual install path is a [release binary](https://github.com/MrKamura/kovax-m
 cargo build --release
 ```
 
-The binary lands at `target/release/kovax-mcp` (or `kovax-mcp.exe` on Windows).
-
-Windows GNU example:
-
-```powershell
-$env:Path = "C:\Users\$env:USERNAME\.cargo\bin;C:\Users\$env:USERNAME\.local\mingw\mingw64\bin;" + $env:Path
-$env:RUSTFLAGS = "-C target-feature=+crt-static"
-cargo +stable-x86_64-pc-windows-gnu build --release
-```
+Binary: `target/release/kovax-mcp`.
 
 ## Run
 
 ```bash
-# CDP (default): local Chrome or Chromium. This is the real-browser path.
+# Servo (default)
 ./target/release/kovax-mcp
 
-# Stub: in-memory fake for tests. No Chrome, no real pages.
+# Stub: in-memory fake for tests
 KOVAX_BACKEND=stub ./target/release/kovax-mcp
-
-# Visible Chrome window (still CDP)
-KOVAX_HEADLESS=false ./target/release/kovax-mcp
 ```
 
-Servo is planned and not implemented. Lightpanda, if used, is still the CDP backend via `KOVAX_CDP_URL`.
-
-Point the MCP client `command` at the full path of that binary. Client config examples are in the [README](../README.md#mcp-client-config) and in [`deployment.md`](deployment.md).
+Point the MCP client `command` at the full path of that binary.
 
 ## Tests
 
 ```bash
 cargo test
+python3 scripts/http_smoke.py --binary target/debug/kovax-mcp
 ```
 
-Token benchmark without a full Rust rebuild:
-
-```bash
-python benchmarks/token_benchmark.py
-```
+CI runs on `ubuntu-24.04` with LLVM 20 (see `.github/workflows/ci.yml`).

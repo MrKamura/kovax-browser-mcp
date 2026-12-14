@@ -1,139 +1,55 @@
-# Kovax MCP — Deployment Guide
+# Deployment
 
-## Quick Start (stdio)
+## Local MCP (stdio)
 
-Download a release binary. Chrome or Chromium has to be installed. There is no compile step.
-
-```bash
-# Linux
-curl -fsSL -o kovax-mcp https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-linux-x86_64
-chmod +x kovax-mcp
-
-# macOS Apple Silicon
-curl -fsSL -o kovax-mcp https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-macos-aarch64
-chmod +x kovax-mcp
-```
-
-```powershell
-# Windows
-curl.exe -fsSL -o kovax-mcp.exe https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-windows-x86_64.exe
-```
-
-`command` below is the full path of that file. For local use with Cursor, Claude Desktop, or Zed:
-
-### Zed
-
-Add to `%APPDATA%\zed\settings.json` (Windows) or `~/.config/zed/settings.json` (Linux/macOS):
-
-```json
-{
-  "context_servers": {
-    "kovax": {
-      "command": "C:/path/kovax-mcp.exe",
-      "env": {
-        "RUST_LOG": "info"
-      }
-    }
-  }
-}
-```
-
-### Cursor
+Build on Linux, then:
 
 ```json
 {
   "mcpServers": {
     "kovax": {
-      "command": "C:/path/kovax-mcp.exe"
+      "command": "/absolute/path/to/target/release/kovax-mcp"
     }
   }
 }
 ```
 
-### Claude Desktop
-
-```json
-{
-  "mcpServers": {
-    "kovax": {
-      "command": "C:/path/kovax-mcp.exe"
-    }
-  }
-}
-```
-
-## HTTP Transport
-
-For remote access or multi-client setups:
+## HTTP
 
 ```bash
-# Local only (no auth required, binds to 127.0.0.1)
-KOVAX_TRANSPORT=http KOVAX_PORT=3000 kovax-mcp
+KOVAX_TRANSPORT=http KOVAX_PORT=3000 ./target/release/kovax-mcp
 
-# Remote access (requires bearer token)
-KOVAX_TRANSPORT=http KOVAX_BIND=0.0.0.0 KOVAX_HTTP_TOKEN=$(openssl rand -hex 32) kovax-mcp
+KOVAX_TRANSPORT=http KOVAX_BIND=0.0.0.0 KOVAX_HTTP_TOKEN=$(openssl rand -hex 32) \
+  ./target/release/kovax-mcp
 ```
 
-MCP endpoint: `http://localhost:3000/mcp` (requires `Authorization: Bearer <token>` when bound to non-loopback)
-`GET /health` means the process is up. `GET /ready` returns 503 when the shared browser handler has stopped. Neither route requires a token.
-
-**Security:** Kovax refuses to start on a non-loopback address without `KOVAX_HTTP_TOKEN`. This prevents accidentally exposing an unauthenticated MCP endpoint.
+- `POST /mcp` — MCP (token required when non-loopback)
+- `GET /health` — process up
+- `GET /ready` — Servo backend healthy
 
 ## Docker
 
-### Build
-```bash
-docker build -t kovax-mcp .
-```
+Build the image on Linux (Servo deps). `docker-compose.yml` still expects `KOVAX_HTTP_TOKEN`.
 
-### Run
-```bash
-# Generate a token
-token=$(openssl rand -hex 32)
-
-docker run -p 3000:3000 \
-  -e KOVAX_TRANSPORT=http \
-  -e KOVAX_BIND=0.0.0.0 \
-  -e KOVAX_HTTP_TOKEN=$token \
-  kovax-mcp
-```
-
-### Docker Compose
-```bash
-# Set token in .env or environment
-export KOVAX_HTTP_TOKEN=$(openssl rand -hex 32)
-docker compose up -d
-```
-
-`docker-compose.yml` requires `KOVAX_HTTP_TOKEN` and will refuse to start without it.
-
-## Environment Variables
+## Environment variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `KOVAX_BACKEND` | `cdp` | `cdp` = local Chrome (default); `stub` = in-memory fake for tests. Servo is not available yet. |
-| `KOVAX_HEADLESS` | `true` | `false` to show browser window |
-| `KOVAX_TRANSPORT` | `stdio` | Transport: `stdio` or `http` |
-| `KOVAX_PORT` | `3000` | HTTP transport port |
-| `KOVAX_BIND` | `127.0.0.1` | HTTP bind address (loopback by default) |
-| `KOVAX_HTTP_TOKEN` | — | Bearer token for HTTP auth (required for non-loopback) |
-| `KOVAX_CONFIG` | — | Path to config file |
+| `KOVAX_BACKEND` | `servo` | `servo` or `stub` |
+| `KOVAX_TRANSPORT` | `stdio` | `stdio` or `http` |
+| `KOVAX_PORT` | `3000` | HTTP port |
+| `KOVAX_BIND` | `127.0.0.1` | HTTP bind |
+| `KOVAX_HTTP_TOKEN` | — | Bearer token (required for non-loopback) |
+| `KOVAX_CONFIG` | — | Config TOML path |
+| `KOVAX_COOKIES_DIR` | — | Cookie persistence directory |
+| `KOVAX_COOKIE_PROFILE` | — | Single-agent cookie profile label |
+| `KOVAX_AUDIT_LOG` | — | Audit log path |
 | `RUST_LOG` | `info` | Log level |
 
-## Configuration File
-
-Copy `config/default.toml` and modify:
+## Configuration file
 
 ```bash
 KOVAX_CONFIG=/path/to/my-config.toml kovax-mcp
 ```
 
-Environment variables override config file values.
-
-## Security Notes
-
-- By default, Kovax blocks private/loopback networks
-- `file://` URLs are blocked
-- JavaScript evaluation is disabled
-- HTTPS only by default
-- These defaults can be relaxed in config for development
+See [`config/default.toml`](../config/default.toml).

@@ -56,7 +56,7 @@ impl StubBackend {
 
         let title = format!("Stub · {host}");
         let body = format!(
-            "# {title}\n\nThis is a **stub** page for `{url}`.\n\nUse a CDP/Servo backend for real content.\n"
+            "# {title}\n\nThis is a **stub** page for `{url}`.\n\nUse the Servo backend for real content.\n"
         );
 
         // Placeholder interactive nodes so click/fill can be exercised in tests.

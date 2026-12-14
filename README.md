@@ -3,13 +3,13 @@
 [![M8ven Score](https://m8ven.ai/badge/mcp/mrkamura-kovax-mcp-84v8ad?v=02227eb3ade8463397289ae1d12d7b36)](https://m8ven.ai/mcp/mrkamura-kovax-mcp-84v8ad?s=readme)
 [![Listed on Best MCP](https://bestmcp.it/badge/github/MrKamura/kovax-mcp.svg)](https://bestmcp.it/browser-automation/kovax/?utm_source=github&utm_medium=readme_badge&utm_campaign=badge)
 
-![Kovax MCP 1.0 — agent, transport, policy, one Chrome](./docs-site/cover.jpg)
+![Kovax MCP 1.0 — agent, transport, policy](./docs-site/cover.jpg)
 
 **[mrkamura.github.io/kovax-mcp](https://mrkamura.github.io/kovax-mcp)** — Landing page & docs
 
 Agent-native browser runtime for AI agents — exposed over [MCP](https://modelcontextprotocol.io).
 
-Not a human Chrome replacement. Kovax gives agents **cheap observations** (a11y tree / markdown), **stable element refs**, and **hard policy defaults** (no private hosts, no `file://`, no JS eval by default).
+Embeds **Servo** (no Chrome). One process = one cookie jar (**single-agent**). Cheap observations (a11y / markdown), stable element refs, hard policy defaults (no private hosts, no `file://`, no JS eval by default).
 
 ## Status
 
@@ -17,69 +17,36 @@ Not a human Chrome replacement. Kovax gives agents **cheap observations** (a11y 
 |-------|--------|
 | MCP stdio server (`rmcp`) | ✅ |
 | Streamable HTTP transport | ✅ |
-| Sessions / tabs / policy | ✅ |
-| Stub browser backend | ✅ in-memory fake for tests; no Chrome |
-| CDP (Chrome / Chromium) | ✅ default; drives local Chrome, or an existing CDP endpoint |
-| Cookie persistence | ✅ shipped, off until configured |
+| Single-agent tabs / policy | ✅ |
+| Stub browser backend | ✅ in-memory fake for tests |
+| Servo embed | ✅ default; one process-wide cookie jar |
+| Cookie persistence | ✅ shipped, off until configured (one profile) |
 | Audit log | ✅ shipped, off until configured |
 | Rate limiting | ✅ shipped, off until configured |
 | Content blocking | ✅ shipped, off until configured |
-| Python SDK | ✅ |
-| Docker deployment | ✅ |
-| Servo embed | ⏳ later; name only, not implemented |
+| Python / TypeScript SDK | ✅ single-agent (no session tools) |
+| Docker deployment | ✅ (build on Linux) |
+| Chrome / CDP | ❌ removed |
 
 ## Download
 
-Pre-built binaries are attached to every [GitHub Release](https://github.com/MrKamura/kovax-mcp/releases):
-
-| Platform | File |
-|----------|------|
-| **Windows** x86_64 | `kovax-mcp-1.0.1-windows-x86_64.exe` |
-| **Linux** x86_64 | `kovax-mcp-1.0.1-linux-x86_64` |
-| **macOS** Apple Silicon | `kovax-mcp-1.0.1-macos-aarch64` |
-
-The version in the filename matches the release tag. Each binary has a `.sha256` checksum file next to it.
-
-**Version:** [`1.0.1`](https://github.com/MrKamura/kovax-mcp/releases/tag/v1.0.1)
+Supported build target is **Linux x86_64** (Servo). Build from source — see [`docs/build-from-source.md`](docs/build-from-source.md). Older Chrome-based release assets are obsolete for this line of development.
 
 ## Quick start
 
-The release file is an MCP server. You do not open it like a normal app. An MCP client (Cursor, Claude Desktop, or Zed) starts it and talks to it over stdio. There is no compile step.
+Build the MCP server on Linux, then point your MCP client at the binary.
 
-### 1. Install Chrome or Chromium
-
-The default backend drives a real browser. Without Chrome or Chromium the server will not browse pages.
-
-### 2. Download the binary
-
-Put the file somewhere permanent and use its full path in the next step. Each release also has a `.sha256` next to the binary.
-
-**Windows**
-
-```powershell
-mkdir C:\Tools -Force
-curl.exe -fsSL -o C:\Tools\kovax-mcp.exe https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-windows-x86_64.exe
-```
-
-**Linux**
+### 1. Build (Linux)
 
 ```bash
-mkdir -p ~/bin
-curl -fsSL -o ~/bin/kovax-mcp https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-linux-x86_64
-chmod +x ~/bin/kovax-mcp
+cargo build --release
 ```
 
-**macOS (Apple Silicon)**
+Servo system packages are listed in [`docs/build-from-source.md`](docs/build-from-source.md).
 
-```bash
-mkdir -p ~/bin
-curl -fsSL -o ~/bin/kovax-mcp https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-macos-aarch64
-chmod +x ~/bin/kovax-mcp
-```
+### 2. Point the MCP client at the binary
 
-### 3. Point the MCP client at that file
-
-Replace the path with the full path from step 2. Then restart the client. It will spawn `kovax-mcp` itself. Tools such as `goto`, `snapshot`, `click`, and `fill` appear in the agent chat. You do not need to start the binary in a terminal for normal use.
+Use the full path to `target/release/kovax-mcp`. Restart the client. Tools such as `goto`, `snapshot`, `click`, and `fill` appear in the agent chat.
 
 **Cursor / Claude Desktop** — project `.cursor/mcp.json`, or the client's MCP settings:
 
@@ -87,21 +54,19 @@ Replace the path with the full path from step 2. Then restart the client. It wil
 {
   "mcpServers": {
     "kovax": {
-      "command": "C:/Tools/kovax-mcp.exe"
+      "command": "/home/YOU/path/to/kovax-mcp/target/release/kovax-mcp"
     }
   }
 }
 ```
 
-On Linux or macOS use `"command": "/home/YOU/bin/kovax-mcp"` (your real home path).
-
-**Zed** — `%APPDATA%\zed\settings.json` (Windows) or `~/.config/zed/settings.json` (Linux/macOS):
+**Zed** — `~/.config/zed/settings.json` (Linux):
 
 ```json
 {
   "context_servers": {
     "kovax": {
-      "command": "C:/Tools/kovax-mcp.exe",
+      "command": "/home/YOU/path/to/kovax-mcp/target/release/kovax-mcp",
       "env": {
         "RUST_LOG": "info"
       }
@@ -112,37 +77,22 @@ On Linux or macOS use `"command": "/home/YOU/bin/kovax-mcp"` (your real home pat
 
 See `examples/zed-settings.json` for a complete example.
 
-To show the Chrome window while the agent works, add `"env": { "KOVAX_HEADLESS": "false" }` next to `command`.
-
-To build from source instead, see [`docs/build-from-source.md`](docs/build-from-source.md).
+To build from source, see [`docs/build-from-source.md`](docs/build-from-source.md).
 
 ## Backend selection
 
-Backends are the browser engine behind the same MCP tools. Agents never pick Stub vs CDP vs Servo by name; you set `KOVAX_BACKEND` (or `backend.kind` in the config file).
-
 | Backend | Role |
 |---------|------|
-| **Stub** | In-memory fake for tests and CI. No Chrome process and no real pages. |
-| **CDP** | Default. Drives local Chrome or Chromium over the Chrome DevTools Protocol. Optional: connect to an already running CDP endpoint with `KOVAX_CDP_URL` (for example Lightpanda). That is still the CDP backend, not a separate cloud product. |
-| **Servo** | Planned embed. Not implemented yet; only the name exists in the status table and architecture diagram. |
+| **Servo** | Default. Embedded browser engine. One cookie jar per process (single-agent). |
+| **Stub** | In-memory fake for tests. |
 
 ```bash
-# CDP (default). Chrome or Chromium must be installed.
-KOVAX_BACKEND=cdp kovax-mcp
+# Servo (default)
+KOVAX_BACKEND=servo kovax-mcp
 
-# Stub: tests without a browser
+# Stub: tests without Servo runtime pages
 KOVAX_BACKEND=stub kovax-mcp
 ```
-
-## Visual browser mode
-
-By default Kovax runs Chrome in **headless** mode (no visible window). To show the browser:
-
-```bash
-KOVAX_HEADLESS=false kovax-mcp
-```
-
-Useful for debugging agent interactions, demos, and watching what the agent does.
 
 ## Docker
 
@@ -155,7 +105,7 @@ docker run -p 3000:3000 -e KOVAX_HTTP_TOKEN=$token kovax-mcp
 
 ## HTTP transport
 
-For remote access or multi-client setups:
+For remote access (still one browser / one agent):
 
 ```bash
 # Loopback, no token required
@@ -167,19 +117,18 @@ KOVAX_TRANSPORT=http KOVAX_BIND=0.0.0.0 KOVAX_HTTP_TOKEN=$(openssl rand -hex 32)
 
 MCP endpoint: `http://localhost:3000/mcp`
 
-`GET /health` means the process is up. `GET /ready` returns 200 only while the shared browser handler is still running, and 503 after it stops. Neither route requires a token.
+`GET /health` means the process is up. `GET /ready` returns 200 while the Servo backend is healthy. Neither route requires a token.
 
 ## Tools
 
 | Tool | What it does |
 |------|----------------|
-| `session_new` / `session_list` / `session_close` | A browser context per session. A label reloads saved cookies when persistence is on. |
 | `goto` | Navigate the active tab after the policy check |
 | `snapshot` | Accessibility tree with `ref`s |
 | `markdown` | Shorter text of the current page |
 | `click` / `fill` | Act on a `ref` from the last snapshot |
 | `screenshot` | PNG of the current page |
-| `tabs` / `tab_focus` | Tabs in this session only. Another session's id is rejected. |
+| `tabs` / `tab_focus` | Tabs in this process |
 | `extract` | A built-in extractor, or a custom one if `evaluate_js` is enabled |
 | `extract_list` | Names the extractors the server will run |
 | `status` | Backend and the policy that is actually in effect |
@@ -198,8 +147,9 @@ Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
 Token counts versus raw HTML and a screenshot workflow are in the table below. Reproduce with `python benchmarks/token_benchmark.py`.
 
 **Known limitations:**
-- DNS rebinding is not prevented. Chrome resolves the hostname again on every navigation, including the first `goto`.
-- Document navigations (including redirects and link clicks) are checked with CDP `Fetch.enable` before the request is sent. Scripts, images, and other non-Document subresources are not Fetch-gated.
+- Single-agent: one process shares one cookie jar (no multi-session isolation).
+- DNS rebinding is not prevented.
+- Redirects are checked after load (not CDP `Fetch.enable`). Scripts/images/XHR are not gated.
 - Content blocking applies to the `goto` URL only, not to subresources.
 
 See [`docs/COMPARISON.md`](docs/COMPARISON.md) for the detailed comparison.
@@ -280,65 +230,23 @@ allow_domains = ["trusted.com"]
 ### Cookie persistence
 ```toml
 [cookies]
-dir = "./cookies"   # saves login sessions per label
-```
-
-## Lightpanda (optional CDP endpoint)
-
-[Lightpanda](https://lightpanda.io) is a separate headless browser. It is not a Kovax backend of its own. Kovax stays on **CDP** and connects to Lightpanda's CDP port instead of launching Chrome:
-
-```bash
-# Start Lightpanda CDP server
-lightpanda serve --host 127.0.0.1 --port 9222
-
-# Tell Kovax to connect to it
-KOVAX_CDP_URL=http://127.0.0.1:9222 kovax-mcp
-```
-
-Or in `config/default.toml`:
-
-```toml
-[backend.cdp]
-connect_url = "http://127.0.0.1:9222"
-```
-
-When `connect_url` is set, Kovax skips Chrome launch and connects directly via CDP.
-
-## Proxy support
-
-Route all browser traffic through an HTTP or SOCKS5 proxy:
-
-```bash
-# HTTP proxy
-KOVAX_PROXY=http://proxy:8080 kovax-mcp
-
-# SOCKS5 proxy
-KOVAX_PROXY=socks5://proxy:1080 kovax-mcp
-```
-
-Or in `config/default.toml`:
-
-```toml
-[backend.cdp]
-proxy = "http://proxy:8080"
-proxy_bypass = "localhost,127.0.0.1"
+dir = "./cookies"
+profile = "default"   # single-agent profile label
 ```
 
 ## Environment variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `KOVAX_BACKEND` | `cdp` | Browser backend: `stub` or `cdp` |
-| `KOVAX_HEADLESS` | `true` | `false` to show browser window |
+| `KOVAX_BACKEND` | `servo` | Browser backend: `servo` or `stub` |
 | `KOVAX_TRANSPORT` | `stdio` | Transport: `stdio` or `http` |
 | `KOVAX_PORT` | `3000` | HTTP transport port |
 | `KOVAX_BIND` | `127.0.0.1` | HTTP transport bind address (loopback by default) |
 | `KOVAX_HTTP_TOKEN` | — | Bearer token for HTTP auth (required for non-loopback bind) |
-| `KOVAX_PROXY` | — | Proxy URL (http/socks5) |
-| `KOVAX_CDP_URL` | — | Connect to existing CDP endpoint (e.g. Lightpanda) |
 | `KOVAX_CONFIG` | — | Path to config file |
 | `KOVAX_AUDIT_LOG` | — | Audit log file path |
 | `KOVAX_COOKIES_DIR` | — | Cookie persistence directory |
+| `KOVAX_COOKIE_PROFILE` | — | Single-agent cookie profile label |
 | `RUST_LOG` | `info` | Log level |
 
 ## Configuration
@@ -353,12 +261,11 @@ For headless mode, proxy, audit path, cookie dir, and most other switches, put t
 {
   "mcpServers": {
     "kovax": {
-      "command": "C:/Tools/kovax-mcp.exe",
+      "command": "/home/YOU/path/to/kovax-mcp/target/release/kovax-mcp",
       "env": {
-        "KOVAX_HEADLESS": "false",
-        "KOVAX_PROXY": "http://proxy:8080",
-        "KOVAX_AUDIT_LOG": "C:/Tools/kovax-audit.log",
-        "KOVAX_COOKIES_DIR": "C:/Tools/kovax-cookies",
+        "KOVAX_AUDIT_LOG": "/var/log/kovax-audit.log",
+        "KOVAX_COOKIES_DIR": "/var/lib/kovax/cookies",
+        "KOVAX_COOKIE_PROFILE": "default",
         "RUST_LOG": "info"
       }
     }
@@ -405,9 +312,9 @@ On before you edit a config file:
 - Private, loopback, and link-local hosts blocked, including after DNS. A failed lookup is a denial.
 - `file://` blocked
 - `evaluate_js` off. A custom extractor cannot skip that gate by reusing a built-in name.
-- One Chrome browser context per session
 - Navigation timeout: 30s
-- Session / tab caps from the config defaults
+- Tab caps from the config defaults
+- One Servo cookie jar per process
 
 Host allowlists, audit, rate limits, content blocking, and cookie persistence stay off until configured.
 
@@ -418,13 +325,13 @@ See [`docs/architecture.md`](docs/architecture.md) and [`docs/deployment.md`](do
 ```
 Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► BrowserBackend
                  │                              │
-            RateLimiter                   Stub → CDP → Servo
+            RateLimiter                      Stub | Servo
             AuditLog
             ContentBlocker
             CookieStore
 ```
 
-Stub is the test fake, CDP is local Chrome today (and optional connect to another CDP endpoint), Servo is the later embed.
+Servo is the default embed. Stub is the test fake. Chrome/CDP is removed.
 
 ## Try it before you install
 

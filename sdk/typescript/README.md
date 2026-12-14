@@ -1,6 +1,6 @@
 # Kovax TypeScript SDK
 
-TypeScript client for the Kovax MCP browser runtime.
+TypeScript client for the Kovax MCP browser runtime (Servo, single-agent).
 
 ## Install
 
@@ -21,33 +21,23 @@ npm run build
 ```typescript
 import { KovaxClient } from "kovax-sdk";
 
-const kovax = new KovaxClient({ backend: "cdp" });
+const kovax = new KovaxClient({ backend: "servo" });
 await kovax.start();
 
-// Create a session
-const session = await kovax.sessionNew({ label: "my-task" });
-
-// Navigate
-const result = await kovax.goto("https://example.com", { sessionId: session.id });
+const result = await kovax.goto("https://example.com");
 console.log(`Navigated to ${result.title}`);
 
-// Get accessibility snapshot
-const snapshot = await kovax.snapshot({ sessionId: session.id });
+const snapshot = await kovax.snapshot();
 console.log(snapshot);
 
-// Fill a form
-await kovax.fill("e3", "hello world", { sessionId: session.id });
-await kovax.click("e5", { sessionId: session.id });
+await kovax.fill("e3", "hello world");
+await kovax.click("e5");
 
-// Get markdown
-const md = await kovax.markdown({ sessionId: session.id });
+const md = await kovax.markdown();
 console.log(md);
 
-// Take a screenshot
-const png = await kovax.screenshot({ sessionId: session.id });
+const png = await kovax.screenshot();
 
-// Clean up
-await kovax.sessionClose(session.id);
 await kovax.stop();
 ```
 
@@ -58,7 +48,7 @@ await kovax.stop();
 ```typescript
 new KovaxClient(options?: {
   binaryPath?: string;  // Path to kovax-mcp binary (default: "kovax-mcp")
-  backend?: "stub" | "cdp";  // Backend (default: "cdp")
+  backend?: "stub" | "servo";  // Backend (default: "servo")
   env?: Record<string, string>;  // Additional env vars
 })
 ```
@@ -67,21 +57,20 @@ new KovaxClient(options?: {
 
 - `start()` — Start the kovax-mcp process
 - `stop()` — Stop the process
-- `sessionNew(params?)` — Create a new session
-- `sessionList()` — List active sessions
-- `sessionClose(sessionId)` — Close a session
-- `goto(url, params?)` — Navigate to URL
+- `goto(url)` — Navigate to URL
 - `snapshot(params?)` — Get accessibility tree
-- `markdown(params?)` — Get page as markdown
-- `click(refId, params?)` — Click element by ref
-- `fill(refId, text, params?)` — Fill textbox by ref
-- `tabs(params?)` — List tabs
-- `tabFocus(tabId, params?)` — Focus a tab
-- `screenshot(params?)` — Capture PNG screenshot
+- `markdown()` — Get page as markdown
+- `click(refId)` — Click element by ref
+- `fill(refId, text)` — Fill textbox by ref
+- `tabs()` — List tabs
+- `tabFocus(tabId)` — Focus a tab
+- `screenshot()` — Capture PNG screenshot
 - `status()` — Get server status
+
+There are no multi-session methods (`sessionNew` / `sessionList` / `sessionClose`).
 
 ## Requirements
 
 - Node.js 18+
 - `kovax-mcp` binary in PATH (or specify `binaryPath`)
-- For CDP backend: Chrome/Chromium installed
+- Linux Servo build for the default backend (`KOVAX_BACKEND=stub` for tests)

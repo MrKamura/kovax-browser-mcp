@@ -1,99 +1,73 @@
-# Kovax MCP — Architecture
+# Architecture
 
-Agent-native browser runtime. Not a human browser shell — an MCP tool surface
-optimized for LLM agents: cheap observations, hard policy defaults, multi-session.
+Kovax is an agent-native browser runtime: cheap observations, hard policy defaults, **one Servo process / one cookie jar** (single-agent).
 
 ```
-┌─────────────┐  MCP (stdio / HTTP)     ┌──────────────────────────────┐
-│  AI Agent   │ ──────────────────────► │  kovax-mcp                   │
-│ Cursor/LLM  │ ◄────────────────────── │  tools + policy + sessions   │
-└─────────────┘  a11y / markdown / refs └──────────────┬───────────────┘
-                                                       │
-                           ┌───────────────────────────┼──────────────────┐
-                           ▼                           ▼                  ▼
-                      SessionStore               PolicyGuard         Extractors
-                           │                           │
-                           └────────────► BrowserBackend ◄───────────────┘
-                                          (trait)
-                                ┌──────────┼──────────┐
-                                ▼          ▼          ▼
-                              Stub       CDP       Servo
-                           (dev/tests) (Chromium) (future)
+┌─────────────┐   MCP (stdio|HTTP)   ┌─────────────────────────────┐
+│ Cursor/LLM  │ ◄──────────────────► │  tools + policy             │
+└─────────────┘                      │           │                 │
+                                     │           ▼                 │
+                                     │      BrowserRuntime         │
+                                     │           │                 │
+                                     │           ▼                 │
+                                     │      BrowserBackend         │
+                                     │       Stub | Servo          │
+                                     └─────────────────────────────┘
 ```
 
 ## Crates / modules
 
 | Module | Role |
 |--------|------|
-| `browser` | `BrowserBackend` trait, page model, stub + CDP backends |
-| `session` | Tab + session lifecycle |
-| `policy` | URL allow/deny, private net block, JS eval gate |
-| `config` | TOML config loading, env var overrides |
-| `mcp` | MCP tools (`goto`, `snapshot`, `click`, …) |
-| `error` | Shared error types |
+| `mcp` | MCP tools (`goto`, `snapshot`, …) |
+| `browser` | `BrowserBackend` trait, Stub + Servo |
+| `session` | `BrowserRuntime` — one backend, active tab |
+| `policy` | URL / SSRF / JS-eval gates |
+| `audit` / `ratelimit` / `content_block` / `cookie_store` | Optional ops controls |
 
-## MCP tool surface
+## Tools
 
 | Tool | Purpose |
 |------|---------|
-| `session_new` / `session_list` / `session_close` | Isolate agent work |
-| `goto` | Navigate (policy-checked) |
-| `snapshot` | Accessibility tree with stable `ref`s |
-| `markdown` | Token-cheap page extract |
-| `click` / `fill` | Act by `ref` (not brittle CSS) |
-| `screenshot` | Capture PNG of current page |
-| `tabs` / `tab_focus` | List / focus tabs |
+| `goto` | Navigate (policy-checked; final URL re-checked after load) |
+| `snapshot` / `markdown` / `screenshot` | Observations |
+| `click` / `fill` | Actions by snapshot ref |
+| `tabs` / `tab_focus` | Tabs in this process |
+| `extract` / `extract_list` | Page extractors |
 | `status` | Backend + policy summary |
 
-Intentionally **no** `evaluate_js` by default.
+There are **no** `session_new` / `session_list` / `session_close` tools.
 
 ## Transports
 
-| Transport | Env var | Use case |
-|-----------|---------|----------|
-| **stdio** | `KOVAX_TRANSPORT=stdio` (default) | Local IDE integration (Zed, Cursor, Claude) |
-| **HTTP** | `KOVAX_TRANSPORT=http` | Remote access, multi-client, Docker |
-
-HTTP endpoint: `POST /mcp` (Streamable HTTP per MCP spec).
+| Transport | When |
+|-----------|------|
+| **stdio** | Default MCP client spawn |
+| **HTTP** | `KOVAX_TRANSPORT=http` — single agent / remote; still one browser |
 
 ## Backends
 
-Same MCP tools on every backend. The host sets `KOVAX_BACKEND` (or `backend.kind`); agents do not choose the engine by name.
+| Backend | Env | Notes |
+|---------|-----|-------|
+| **Servo** | `KOVAX_BACKEND=servo` (default) | Embedded engine. One process-wide cookie jar. |
+| **Stub** | `KOVAX_BACKEND=stub` | In-memory fake for tests |
 
-| Backend | Env var | Description |
-|---------|---------|-------------|
-| **Stub** | `KOVAX_BACKEND=stub` | In-memory fake for tests and CI. No Chrome and no real pages. |
-| **CDP** | `KOVAX_BACKEND=cdp` (default) | Local Chrome or Chromium via the Chrome DevTools Protocol. Optional: `KOVAX_CDP_URL` / `connect_url` attaches to an already running CDP endpoint (for example Lightpanda). That is still CDP, not a separate cloud backend. |
-| **Servo** | — | Planned embed. Not implemented; only the name is reserved. |
+Chrome/CDP and Firefox are removed.
 
-CDP options:
-- `KOVAX_HEADLESS=false` — show the Chrome window (default: headless)
-- `chrome_path` in config — explicit Chrome binary path
-- `KOVAX_CDP_URL` — skip launching Chrome and talk to an existing CDP server
-
-```
-Stub (tests) → CDP (Chrome today) → Servo (later)
-```
+Redirect policy is post-load (and optional `NavigationRequest` pass-through). This is **not** CDP `Fetch.enable`.
 
 ## Design rules
 
-1. **Observations over pixels** — a11y / markdown first; screenshots optional.
-2. **Policy before navigate** — every URL goes through `PolicyGuard`.
-3. **Backend-agnostic** — agents never see Stub vs CDP vs Servo.
-4. **One binary** — `kovax-mcp` speaks MCP; host spawns it.
-5. **Deterministic tools** — no LLM inside the runtime; planning stays in the agent.
+1. Observations over pixels — a11y / markdown first.
+2. Policy before navigate; final URL checked again after load.
+3. Single-agent — no multi-session isolation promise.
+4. One binary embeds Servo (Linux is the supported build target).
 
 ## Roadmap
 
-1. ~~Stub backend + MCP stdio~~ ✅
-2. ~~CDP backend (Chrome)~~ ✅
-3. ~~Streamable HTTP transport~~ ✅
-4. ~~Audit log~~ ✅ shipped, off until configured (`KOVAX_AUDIT_LOG` / `[audit]`)
-5. ~~Proxy support~~ ✅ HTTP and SOCKS5 (`KOVAX_PROXY` / `[backend.cdp] proxy`)
-6. ~~Content blocking~~ ✅ shipped, off until configured (`[content_block]`)
-7. ~~Rate limiting and cookie persistence~~ ✅ shipped, off until configured
-8. ~~Pre-request blocking (`Fetch.enable`) for Document navigations~~ ✅ redirects and link clicks checked before send; non-Document subresources not gated
-9. Servo embed experiment
-10. Fetch-gate non-Document subresources (scripts, images, XHR)
-11. RBAC — not started
-12. Network summary tools — not started
+1. ~~Stub + MCP stdio~~
+2. ~~CDP Chrome~~ — removed in favor of Servo
+3. ~~HTTP transport~~
+4. ~~Audit / rate limit / content block / cookies~~
+5. Servo single-agent embed (current)
+6. Upstream Servo session jars (optional future) if multi-agent returns

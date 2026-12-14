@@ -7,15 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
+### Changed
 
-- CDP `Fetch.enable` pre-request checks for Document navigations (goto redirects and link clicks). Denied URLs fail before Chrome sends the request. Post-navigation policy check remains as a second line of defense.
+- **Breaking:** Servo is the default embedded backend (single-agent). One process shares one cookie jar. Linux x86_64 is the supported build target.
 
 ### Removed
 
-- Firefox backend and the `thirtyfour` dependency. `KOVAX_BACKEND=firefox` still exits at startup.
-- Planning notes under `docs/plan/`. Technical docs stay in the repository.
-- Benchmark scripts other than the token comparison, and the workflow that rewrote the README from them.
+- **Breaking:** Chrome/CDP backend (`chromiumoxide`), Lightpanda integration tests, and multi-session MCP tools (`session_new` / `session_list` / `session_close`).
+- Session isolation / `SessionBackend` / browser contexts.
+- Optional `servo` cargo feature gate (Servo is a required dependency).
+- Firefox backend path (still exits if selected; message points at Servo/stub).
 
 ## [1.0.1] - 2026-12-14
 

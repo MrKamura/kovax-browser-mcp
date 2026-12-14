@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-"""Production HTTP smoke checks for kovax-mcp.
-
-Covers the release gate that cannot run without a browser and a linker:
+"""Production HTTP smoke checks for kovax-mcp (Servo single-agent).
 
 - non-loopback bind without a token refuses to start
-- Firefox backend refuses to start
+- removed backends (cdp/firefox) refuse to start
 - GET /health and GET /ready return 200 without a token
 - POST /mcp without a bearer token is rejected
 - goto https://127.0.0.1 is rejected by policy
-- two Chrome sessions do not share tabs or cookies
 """
 
 from __future__ import annotations
@@ -261,55 +258,20 @@ def check_http_surface(base: str, token: str) -> None:
     print("ok: wrong bearer token is rejected")
 
 
-def check_sessions(mcp: Mcp) -> None:
-    session_a = tool_json(mcp.call_tool("session_new", {"label": "alpha"}))["id"]
-    session_b = tool_json(mcp.call_tool("session_new", {"label": "beta"}))["id"]
-    tabs_a = tool_json(mcp.call_tool("tabs", {"session_id": session_a}))["tabs"]
-    tabs_b = tool_json(mcp.call_tool("tabs", {"session_id": session_b}))["tabs"]
-    ids_a = {tab["id"] for tab in tabs_a}
-    ids_b = {tab["id"] for tab in tabs_b}
-    if not ids_a or not ids_b or ids_a & ids_b:
-        fail(f"sessions share tabs: {ids_a} {ids_b}")
-    stolen = next(iter(ids_a))
-    focus = mcp.call_tool("tab_focus", {"session_id": session_b, "tab_id": stolen})
-    assert_tool_denied(focus, "cross-session tab_focus", "not found")
-    print("ok: sessions cannot see each other's tabs")
+def check_single_agent(mcp: Mcp) -> None:
+    tabs = tool_json(mcp.call_tool("tabs", {}))["tabs"]
+    if not tabs:
+        fail("expected at least one tab")
+    print("ok: single-agent has a tab")
 
-    private = mcp.call_tool(
-        "goto",
-        {"session_id": session_a, "url": "https://127.0.0.1/"},
-    )
+    private = mcp.call_tool("goto", {"url": "https://127.0.0.1/"})
     assert_tool_denied(private, "goto 127.0.0.1", "private")
     print("ok: https://127.0.0.1 is rejected")
 
-    set_url = "https://postman-echo.com/cookies/set?sid=alpha-session"
-    read_url = "https://postman-echo.com/cookies"
-    assert_tool_ok(
-        mcp.call_tool("goto", {"session_id": session_a, "url": set_url}),
-        "set cookie",
-    )
-    # A second navigation: /cookies echoes only what the browser stored and sent.
-    assert_tool_ok(
-        mcp.call_tool("goto", {"session_id": session_a, "url": read_url}),
-        "read own cookies",
-    )
-    own_page = assert_tool_ok(
-        mcp.call_tool("markdown", {"session_id": session_a}),
-        "markdown own cookies",
-    )
-    if "alpha-session" not in own_page:
-        fail(f"session A did not keep its cookie:\n{own_page}")
-    assert_tool_ok(
-        mcp.call_tool("goto", {"session_id": session_b, "url": read_url}),
-        "read other cookies",
-    )
-    other_page = assert_tool_ok(
-        mcp.call_tool("markdown", {"session_id": session_b}),
-        "markdown other cookies",
-    )
-    if "alpha-session" in other_page:
-        fail(f"session B saw session A's cookie:\n{other_page}")
-    print("ok: cookie jars are isolated")
+    status = tool_json(mcp.call_tool("status", {}))
+    if status.get("model") != "single-agent":
+        fail(f"expected single-agent model, got {status}")
+    print("ok: status reports single-agent")
 
 
 def main() -> int:
@@ -324,9 +286,15 @@ def main() -> int:
 
     expect_exit(
         binary,
+        {**base_env, "KOVAX_BACKEND": "cdp", "KOVAX_TRANSPORT": "stdio"},
+        "Chrome/CDP and Firefox backends were removed",
+        "cdp backend removed",
+    )
+    expect_exit(
+        binary,
         {**base_env, "KOVAX_BACKEND": "firefox", "KOVAX_TRANSPORT": "stdio"},
-        "Firefox backend is not available",
-        "firefox backend",
+        "Chrome/CDP and Firefox backends were removed",
+        "firefox backend removed",
     )
     expect_exit(
         binary,
@@ -347,12 +315,11 @@ def main() -> int:
         binary,
         {
             **base_env,
-            "KOVAX_BACKEND": "cdp",
+            "KOVAX_BACKEND": "stub",
             "KOVAX_TRANSPORT": "http",
             "KOVAX_BIND": "127.0.0.1",
             "KOVAX_PORT": str(args.port),
             "KOVAX_HTTP_TOKEN": token,
-            "KOVAX_HEADLESS": "true",
         },
         base,
     )
@@ -360,7 +327,7 @@ def main() -> int:
         check_http_surface(base, token)
         mcp = Mcp(base, token)
         mcp.initialize()
-        check_sessions(mcp)
+        check_single_agent(mcp)
     finally:
         stderr = server.stop()
         if stderr.strip():

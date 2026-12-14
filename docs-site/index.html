@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kovax MCP — Agent-native browser runtime</title>
-  <meta name="description" content="A local MCP browser for AI agents. Policy on navigation, one Rust binary, Chrome on your machine.">
+  <meta name="description" content="A local MCP browser for AI agents. Policy on navigation, one Rust binary with embedded Servo (single-agent).">
   <meta property="og:image" content="https://mrkamura.github.io/kovax-mcp/cover.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -288,9 +288,9 @@
         <p class="eyebrow" data-i18n="eyebrow">Browser runtime for agents</p>
         <h1 data-i18n="hero_title">A browser the agent can afford to look at.</h1>
         <p class="lede" data-i18n="hero_lede" data-i18n-html="1">
-          Kovax is a local MCP server. The agent gets an accessibility tree and stable refs. In the token benchmark that tree is about <strong>12&times;</strong> smaller than a three-screenshot workflow. Policy runs on navigation. One Rust binary, and Chrome stays on your machine.
+          Kovax is a local MCP server. The agent gets an accessibility tree and stable refs. In the token benchmark that tree is about <strong>12&times;</strong> smaller than a three-screenshot workflow. Policy runs on navigation. One Rust binary embeds Servo — one process, one cookie jar.
         </p>
-        <img class="cover" src="cover.jpg" width="1584" height="672" alt="Kovax MCP 1.0: agent, transport, policy, one Chrome" data-i18n="cover_alt" data-i18n-attr="alt">
+        <img class="cover" src="cover.jpg" width="1584" height="672" alt="Kovax MCP: agent, transport, policy, Servo single-agent" data-i18n="cover_alt" data-i18n-attr="alt">
         <div class="actions">
           <a class="btn btn-primary" href="https://github.com/MrKamura/kovax-mcp/releases" data-i18n="btn_download">Download</a>
           <a class="btn btn-ghost" href="#start" data-i18n="btn_run">Run it locally</a>
@@ -307,7 +307,7 @@
           </div>
           <div class="fact">
             <b data-i18n="fact3_title">Policy on by default</b>
-            <span data-i18n="fact3_body">Private networks are blocked after DNS. A failed lookup is a denial. One Chrome context per session.</span>
+            <span data-i18n="fact3_body">Private networks are blocked after DNS. A failed lookup is a denial. Single-agent: one process shares one cookie jar.</span>
           </div>
         </div>
       </div>
@@ -428,7 +428,7 @@
               <li data-i18n="sec_on_2" data-i18n-html="1"><strong>Private networks.</strong> Loopback, link-local, IPv6 ULA, and IPv4-mapped addresses are blocked. DNS failure is a denial.</li>
               <li data-i18n="sec_on_3" data-i18n-html="1"><strong>file://</strong> is blocked.</li>
               <li data-i18n="sec_on_4" data-i18n-html="1"><strong>evaluate_js</strong> is off. A custom extractor cannot skip that gate by reusing a built-in name.</li>
-              <li data-i18n="sec_on_5" data-i18n-html="1"><strong>Session isolation on Chrome.</strong> One browser context per session, and a session cannot focus another session's tab.</li>
+              <li data-i18n="sec_on_5" data-i18n-html="1"><strong>Single-agent Servo.</strong> One process, one cookie jar — no multi-session isolation promise.</li>
             </ul>
           </div>
           <div class="panel off">
@@ -436,15 +436,15 @@
             <ul>
               <li data-i18n="sec_off_1" data-i18n-html="1"><strong>Host allowlists.</strong></li>
               <li data-i18n="sec_off_2" data-i18n-html="1"><strong>Audit log</strong> as JSON lines.</li>
-              <li data-i18n="sec_off_3" data-i18n-html="1"><strong>Rate limits</strong> per session.</li>
+              <li data-i18n="sec_off_3" data-i18n-html="1"><strong>Rate limits</strong> for this process.</li>
               <li data-i18n="sec_off_4" data-i18n-html="1"><strong>Content blocking</strong> for ad and tracker domains.</li>
-              <li data-i18n="sec_off_5" data-i18n-html="1"><strong>Cookie files</strong> so a labeled session can log in again after a restart.</li>
+              <li data-i18n="sec_off_5" data-i18n-html="1"><strong>Cookie files</strong> so one profile can log in again after a restart.</li>
             </ul>
           </div>
         </div>
         <ul class="limits">
-          <li data-i18n="lim_1" data-i18n-html="1">Document navigations (redirects and link clicks) are checked with CDP <span class="mono">Fetch.enable</span> before the request is sent. Scripts, images, and other non-Document subresources are not Fetch-gated. A denied final URL is still sent to <span class="mono">about:blank</span>.</li>
-          <li data-i18n="lim_2">Chrome resolves the name again when it connects, so DNS rebinding is not prevented.</li>
+          <li data-i18n="lim_1" data-i18n-html="1">Final URL is re-checked after load (not CDP <span class="mono">Fetch.enable</span>). Scripts, images, and other subresources are not gated. A denied final URL is still sent to <span class="mono">about:blank</span>.</li>
+          <li data-i18n="lim_2">DNS rebinding is not prevented.</li>
           <li data-i18n="lim_3" data-i18n-html="1">Content blocking looks at the <span class="mono">goto</span> URL, not at images and scripts on the page.</li>
         </ul>
       </div>
@@ -459,17 +459,14 @@
             <tr><th data-i18n="tools_h_tool">Tool</th><th data-i18n="tools_h_gets">What the agent gets</th></tr>
           </thead>
           <tbody>
-            <tr><td class="tool">session_new</td><td data-i18n="tool_new">A new browser context. An optional label reloads saved cookies when that option is on.</td></tr>
-            <tr><td class="tool">session_list</td><td data-i18n="tool_list">Open sessions and which tab is active.</td></tr>
-            <tr><td class="tool">session_close</td><td data-i18n="tool_close">Drops the context. Cookies for a labeled session are written if persistence is on.</td></tr>
             <tr><td class="tool">goto</td><td data-i18n="tool_goto">Navigates the active tab after the policy check.</td></tr>
             <tr><td class="tool">snapshot</td><td data-i18n="tool_snap">Accessibility tree with refs.</td></tr>
             <tr><td class="tool">markdown</td><td data-i18n="tool_md">Shorter text of the current page.</td></tr>
             <tr><td class="tool">click</td><td data-i18n="tool_click">Clicks a ref from the snapshot.</td></tr>
             <tr><td class="tool">fill</td><td data-i18n="tool_fill">Types into a ref.</td></tr>
             <tr><td class="tool">screenshot</td><td data-i18n="tool_png">PNG of the current page, when the agent really needs pixels.</td></tr>
-            <tr><td class="tool">tabs</td><td data-i18n="tool_tabs">Tabs that belong to this session only.</td></tr>
-            <tr><td class="tool">tab_focus</td><td data-i18n="tool_focus">Switches the active tab. Another session's id is rejected.</td></tr>
+            <tr><td class="tool">tabs</td><td data-i18n="tool_tabs">Tabs in this process (same cookie jar).</td></tr>
+            <tr><td class="tool">tab_focus</td><td data-i18n="tool_focus">Switches the active tab.</td></tr>
             <tr><td class="tool">extract</td><td data-i18n="tool_extract" data-i18n-html="1">Runs a built-in extractor, or a custom one if <span class="mono">evaluate_js</span> is enabled.</td></tr>
             <tr><td class="tool">extract_list</td><td data-i18n="tool_extract_list">Names the extractors the server will run.</td></tr>
             <tr><td class="tool">status</td><td data-i18n="tool_status">Backend and the policy that is actually in effect.</td></tr>
@@ -481,14 +478,14 @@
     <section id="start">
       <div class="wrap">
         <h2 data-i18n="start_title">Start</h2>
-        <p class="sub" data-i18n="start_sub">Download the release binary. Chrome or Chromium has to be installed. There is no compile step.</p>
+        <p class="sub" data-i18n="start_sub">Build on Linux x86_64 (Servo). Point the MCP client at <span class="mono">target/release/kovax-mcp</span>.</p>
         <div class="cards">
           <div>
             <p class="card-label" data-i18n="start_stdio">Local host, stdio</p>
             <pre><code>{
   <span class="string">"mcpServers"</span>: {
     <span class="string">"kovax"</span>: {
-      <span class="string">"command"</span>: <span class="string">"C:/path/kovax-mcp.exe"</span>
+      <span class="string">"command"</span>: <span class="string">"/home/YOU/path/to/kovax-mcp/target/release/kovax-mcp"</span>
     }
   }
 }</code></pre>
@@ -506,8 +503,8 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         </div>
         <p class="sub" style="margin-top: 18px;" data-i18n="start_note" data-i18n-html="1">
           <span class="mono">GET /health</span> means the process is up.
-          <span class="mono">GET /ready</span> returns 503 after the shared browser handler has stopped.
-          Lightpanda is optional: point <span class="mono">KOVAX_CDP_URL</span> at an already running CDP endpoint.
+          <span class="mono">GET /ready</span> returns 503 when the Servo backend is unhealthy.
+          Chrome/CDP and multi-session tools are removed; backend is Servo (or stub for tests).
         </p>
       </div>
     </section>
@@ -557,14 +554,14 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
             </tr>
             <tr>
               <td data-i18n="cmp_iso">Session isolation</td>
-              <td class="check" data-i18n="cmp_iso_k">Browser context per session</td>
+              <td class="cross" data-i18n="cmp_iso_k">Single-agent (shared jar)</td>
               <td class="cross" data-i18n="cmp_no3">No</td>
               <td class="cross" data-i18n="cmp_no4">No</td>
               <td class="check" data-i18n="cmp_yes">Yes</td>
             </tr>
             <tr>
               <td data-i18n="cmp_bin">Runtime</td>
-              <td class="check" data-i18n="cmp_bin_k">Rust binary. Chrome is installed separately.</td>
+              <td class="check" data-i18n="cmp_bin_k">Rust binary embeds Servo (Linux)</td>
               <td>Python 3.10+</td>
               <td data-i18n="cmp_bin_f">Internet required</td>
               <td>Node.js 18+</td>
@@ -607,7 +604,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
             <tr><td data-i18n="mx_private">Private/loopback blocked (DNS + IPv6)</td><td class="check" data-i18n="mx_default2">&#x2705; default</td><td class="cross">&#x274C;</td><td>&#x26A0;&#xFE0F;</td><td class="cross">&#x274C;</td></tr>
             <tr><td data-i18n="mx_file">file:// blocked</td><td class="check" data-i18n="mx_default3">&#x2705; default</td><td class="cross">&#x274C;</td><td class="check">&#x2705;</td><td class="cross">&#x274C;</td></tr>
             <tr><td data-i18n="mx_js">JS eval gated by policy</td><td class="check" data-i18n="mx_default4">&#x2705; default</td><td class="cross">&#x274C;</td><td class="check">&#x2705;</td><td class="cross">&#x274C;</td></tr>
-            <tr><td data-i18n="mx_iso">Session isolation</td><td class="check" data-i18n="mx_chrome">&#x2705; Chrome</td><td class="cross">&#x274C;</td><td class="cross">&#x274C;</td><td class="check">&#x2705;</td></tr>
+            <tr><td data-i18n="mx_iso">Session isolation</td><td class="cross" data-i18n="mx_chrome">&#x274C; single-agent</td><td class="cross">&#x274C;</td><td class="cross">&#x274C;</td><td class="check">&#x2705;</td></tr>
             <tr><td data-i18n="mx_allow">Host allowlists</td><td data-i18n="mx_opt">&#x2699;&#xFE0F; opt-in</td><td class="cross">&#x274C;</td><td>&#x26A0;&#xFE0F;</td><td class="cross">&#x274C;</td></tr>
             <tr><td data-i18n="mx_audit">Audit log</td><td data-i18n="mx_opt2">&#x2699;&#xFE0F; opt-in</td><td class="cross">&#x274C;</td><td>&#x26A0;&#xFE0F;</td><td class="cross">&#x274C;</td></tr>
             <tr><td data-i18n="mx_rate">Rate limiting</td><td data-i18n="mx_opt3">&#x2699;&#xFE0F; opt-in</td><td class="cross">&#x274C;</td><td class="check">&#x2705;</td><td class="cross">&#x274C;</td></tr>
@@ -645,8 +642,8 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         nav_start: "Запуск",
         eyebrow: "Браузер для агентов",
         hero_title: "Браузер, который агенту по карману.",
-        hero_lede: "Kovax — локальный MCP-сервер. Агент получает дерево доступности и стабильные ref. В бенчмарке токенов это дерево примерно в <strong>12 раз</strong> короче сценария из трёх скриншотов. Политика проверяет переход. Один бинарник на Rust, Chrome остаётся на вашей машине.",
-        cover_alt: "Kovax MCP 1.0: агент, транспорт, политика, один Chrome",
+        hero_lede: "Kovax — локальный MCP-сервер. Агент получает дерево доступности и стабильные ref. В бенчмарке токенов это дерево примерно в <strong>12 раз</strong> короче сценария из трёх скриншотов. Политика проверяет переход. Один бинарник на Rust встраивает Servo — один процесс, одна банка cookie.",
+        cover_alt: "Kovax MCP: агент, транспорт, политика, Servo single-agent",
         btn_download: "Скачать",
         btn_run: "Запустить локально",
         btn_compare: "Читать сравнение",
@@ -655,7 +652,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         fact2_title: "Короткие ref",
         fact2_body: "Тот же бенчмарк считает ref примерно в 4 символа, а рамку элемента — в 30. На 24 элемента это 96 против 720 символов, не измеренная цена клика.",
         fact3_title: "Политика включена сразу",
-        fact3_body: "Частные сети отсекаются после DNS. Если имя не резолвится, переход запрещён. У каждой сессии свой контекст Chrome.",
+        fact3_body: "Частные сети отсекаются после DNS. Если имя не резолвится, переход запрещён. Single-agent: один процесс делит одну банку cookie.",
         diff_title: "Текст, не пиксели",
         diff_sub: "Бенчмарк токенов считает одну синтетическую страницу. Сценарий из трёх скриншотов записан как 6 000 токенов: каждая картинка оценена в 2 000. Дерево Kovax на этой странице — 495. Разница в формате наблюдения.",
         shot_title: "Сценарий со скриншотами",
@@ -694,39 +691,36 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         sec_on_2: "<strong>Частные сети.</strong> Loopback, link-local, IPv6 ULA и IPv4-mapped адреса блокируются. Ошибка DNS — это отказ.",
         sec_on_3: "<strong>file://</strong> заблокирован.",
         sec_on_4: "<strong>evaluate_js</strong> выключен. Свой экстрактор не обходит этот запрет чужим именем.",
-        sec_on_5: "<strong>Изоляция сессий Chrome.</strong> У каждой сессии свой контекст, и она не может переключиться на чужую вкладку.",
+        sec_on_5: "<strong>Servo single-agent.</strong> Один процесс, одна банка cookie — без обещания изоляции сессий.",
         sec_off_title: "Выключено, пока не настроите",
         sec_off_1: "<strong>Списки разрешённых хостов.</strong>",
         sec_off_2: "<strong>Журнал аудита</strong> в виде JSON-строк.",
-        sec_off_3: "<strong>Лимиты</strong> на сессию.",
+        sec_off_3: "<strong>Лимиты</strong> для этого процесса.",
         sec_off_4: "<strong>Блокировка контента</strong> для доменов рекламы и трекеров.",
-        sec_off_5: "<strong>Файлы cookie</strong>, чтобы помеченная сессия снова вошла после перезапуска.",
-        lim_1: "Document-навигации (редиректы и клики по ссылкам) проверяются через CDP <span class=\"mono\">Fetch.enable</span> до отправки запроса. Скрипты, картинки и прочие не-Document ресурсы не перехватываются. Если конечный адрес запрещён, вкладка всё равно уходит на <span class=\"mono\">about:blank</span>.",
-        lim_2: "Chrome резолвит имя ещё раз в момент соединения, поэтому DNS rebinding не закрыт.",
+        sec_off_5: "<strong>Файлы cookie</strong>, чтобы один профиль снова вошёл после перезапуска.",
+        lim_1: "Конечный URL проверяется после загрузки (не CDP <span class=\"mono\">Fetch.enable</span>). Скрипты, картинки и прочие ресурсы не перехватываются. Если конечный адрес запрещён, вкладка всё равно уходит на <span class=\"mono\">about:blank</span>.",
+        lim_2: "DNS rebinding не закрыт.",
         lim_3: "Блокировка контента смотрит на URL в <span class=\"mono\">goto</span>, не на картинки и скрипты страницы.",
         tools_title: "Инструменты",
         tools_sub: "Хост видит обычный список MCP. Cursor, Zed и Claude Desktop запускают бинарник. Отдельный SDK для этого не нужен.",
         tools_h_tool: "Инструмент",
         tools_h_gets: "Что получает агент",
-        tool_new: "Новый контекст браузера. Метка подгружает сохранённые cookie, если эта опция включена.",
-        tool_list: "Открытые сессии и какая вкладка активна.",
-        tool_close: "Закрывает контекст. Cookie помеченной сессии пишутся на диск, если сохранение включено.",
         tool_goto: "Открывает адрес в активной вкладке после проверки политики.",
         tool_snap: "Дерево доступности с ref.",
         tool_md: "Короткий текст текущей страницы.",
         tool_click: "Клик по ref из snapshot.",
         tool_fill: "Ввод текста в ref.",
         tool_png: "PNG текущей страницы, когда агенту правда нужны пиксели.",
-        tool_tabs: "Только вкладки этой сессии.",
-        tool_focus: "Переключает активную вкладку. Чужой id отклоняется.",
+        tool_tabs: "Вкладки этого процесса (одна банка cookie).",
+        tool_focus: "Переключает активную вкладку.",
         tool_extract: "Запускает встроенный экстрактор или свой, если включён <span class=\"mono\">evaluate_js</span>.",
         tool_extract_list: "Имена экстракторов, которые сервер готов запустить.",
         tool_status: "Бэкенд и политика, которая реально действует.",
         start_title: "Запуск",
-        start_sub: "Скачайте бинарник релиза. Нужен установленный Chrome или Chromium. Сборка не нужна.",
+        start_sub: "Сборка на Linux x86_64 (Servo). Укажите MCP-клиенту путь к <span class=\"mono\">target/release/kovax-mcp</span>.",
         start_stdio: "Локальный хост, stdio",
         start_http: "HTTP. Публичный адрес требует токен.",
-        start_note: "<span class=\"mono\">GET /health</span> значит, что процесс жив. <span class=\"mono\">GET /ready</span> возвращает 503, когда общий обработчик браузера остановился. Lightpanda по желанию: укажите <span class=\"mono\">KOVAX_CDP_URL</span> на уже запущенный CDP.",
+        start_note: "<span class=\"mono\">GET /health</span> значит, что процесс жив. <span class=\"mono\">GET /ready</span> возвращает 503, когда бэкенд Servo нездоров. Chrome/CDP и multi-session инструменты удалены; бэкенд — Servo (или stub для тестов).",
         cmp_title: "Где это стоит",
         cmp_sub: "Цифры токенов выше из <span class=\"mono\">python benchmarks/token_benchmark.py</span>. Они сравнивают форматы одной синтетической страницы. Кратности памяти и скорости против этих продуктов здесь не приводятся.",
         cmp_shape: "Форма",
@@ -755,7 +749,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         cmp_no6: "Нет",
         cmp_no7: "Нет",
         cmp_iso: "Изоляция сессий",
-        cmp_iso_k: "Контекст браузера на сессию",
+        cmp_iso_k: "Single-agent (общая банка)",
         cmp_yes: "Да",
         cmp_yes2: "Да",
         cmp_yes3: "Да",
@@ -763,7 +757,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         cmp_yes5: "Да",
         cmp_yes6: "Да",
         cmp_bin: "Рантайм",
-        cmp_bin_k: "Бинарник на Rust. Chrome ставится отдельно.",
+        cmp_bin_k: "Бинарник на Rust со встроенным Servo (Linux)",
         cmp_bin_f: "Нужен интернет",
         cmp_local: "Работает на вашей машине",
         cmp_mcp: "Нативный MCP",
@@ -784,7 +778,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         mx_default2: "✅ сразу",
         mx_default3: "✅ сразу",
         mx_default4: "✅ сразу",
-        mx_chrome: "✅ Chrome",
+        mx_chrome: "❌ single-agent",
         mx_opt: "⚙️ по запросу",
         mx_opt2: "⚙️ по запросу",
         mx_opt3: "⚙️ по запросу",
@@ -832,8 +826,8 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         var meta = document.querySelector('meta[name="description"]');
         if (meta) {
           meta.setAttribute("content", lang === "ru"
-            ? "Локальный MCP-браузер для ИИ-агентов. Политика на навигации, один бинарник на Rust, Chrome на вашей машине."
-            : "A local MCP browser for AI agents. Policy on navigation, one Rust binary, Chrome on your machine.");
+            ? "Локальный MCP-браузер для ИИ-агентов. Политика на навигации, один бинарник на Rust со встроенным Servo (single-agent)."
+            : "A local MCP browser for AI agents. Policy on navigation, one Rust binary with embedded Servo (single-agent).");
         }
         document.querySelectorAll("[data-i18n]").forEach(function (el) {
           if (!originals.has(el)) originals.set(el, read(el));

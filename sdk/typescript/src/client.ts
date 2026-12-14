@@ -4,21 +4,13 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 export interface KovaxClientOptions {
   /** Path to kovax-mcp binary. Default: "kovax-mcp" (must be in PATH) */
   binaryPath?: string;
-  /** Backend to use: "stub" or "cdp". Default: "cdp" */
-  backend?: "stub" | "cdp";
+  /** Backend to use: "servo" or "stub". Default: "servo" */
+  backend?: "stub" | "servo";
   /** Additional environment variables */
   env?: Record<string, string>;
 }
 
-export interface SessionInfo {
-  id: string;
-  label?: string;
-  tab_count: number;
-  active_tab?: string;
-}
-
 export interface NavigateResult {
-  session_id: string;
   tab_id: string;
   url: string;
   title: string;
@@ -45,18 +37,17 @@ interface ToolResult {
 }
 
 /**
- * TypeScript client for Kovax MCP browser runtime.
+ * TypeScript client for Kovax MCP browser runtime (Servo, single-agent).
  *
  * Spawns a kovax-mcp process and communicates via MCP stdio transport.
  *
  * @example
  * ```typescript
- * const kovax = new KovaxClient({ backend: "cdp" });
+ * const kovax = new KovaxClient({ backend: "servo" });
  * await kovax.start();
  *
- * const session = await kovax.sessionNew({ label: "my-task" });
- * await kovax.goto("https://example.com", { sessionId: session.id });
- * const snapshot = await kovax.snapshot({ sessionId: session.id });
+ * await kovax.goto("https://example.com");
+ * const snapshot = await kovax.snapshot();
  * console.log(snapshot);
  *
  * await kovax.stop();
@@ -70,7 +61,7 @@ export class KovaxClient {
   constructor(options: KovaxClientOptions = {}) {
     this.options = {
       binaryPath: options.binaryPath ?? "kovax-mcp",
-      backend: options.backend ?? "cdp",
+      backend: options.backend ?? "servo",
       env: options.env ?? {},
     };
   }
@@ -118,38 +109,10 @@ export class KovaxClient {
   }
 
   /**
-   * Create a new browsing session.
-   */
-  async sessionNew(params?: { label?: string }): Promise<SessionInfo> {
-    const result = await this.callTool("session_new", params ?? {});
-    return JSON.parse(this.text(result));
-  }
-
-  /**
-   * List all active sessions.
-   */
-  async sessionList(): Promise<SessionInfo[]> {
-    const result = await this.callTool("session_list", {});
-    return JSON.parse(this.text(result));
-  }
-
-  /**
-   * Close a session.
-   */
-  async sessionClose(sessionId: string): Promise<string> {
-    const result = await this.callTool("session_close", { session_id: sessionId });
-    return this.text(result);
-  }
-
-  /**
    * Navigate to a URL.
    */
-  async goto(url: string, params?: { sessionId?: string }): Promise<NavigateResult> {
-    const args: Record<string, unknown> = { url };
-    if (params?.sessionId) {
-      args.session_id = params.sessionId;
-    }
-    const result = await this.callTool("goto", args);
+  async goto(url: string): Promise<NavigateResult> {
+    const result = await this.callTool("goto", { url });
     return JSON.parse(this.text(result));
   }
 
@@ -157,13 +120,9 @@ export class KovaxClient {
    * Get accessibility snapshot.
    */
   async snapshot(params?: {
-    sessionId?: string;
     format?: "a11y" | "markdown" | "both";
   }): Promise<string> {
     const args: Record<string, unknown> = {};
-    if (params?.sessionId) {
-      args.session_id = params.sessionId;
-    }
     if (params?.format) {
       args.format = params.format;
     }
@@ -174,76 +133,48 @@ export class KovaxClient {
   /**
    * Extract page as markdown.
    */
-  async markdown(params?: { sessionId?: string }): Promise<string> {
-    const args: Record<string, unknown> = {};
-    if (params?.sessionId) {
-      args.session_id = params.sessionId;
-    }
-    const result = await this.callTool("markdown", args);
+  async markdown(): Promise<string> {
+    const result = await this.callTool("markdown", {});
     return this.text(result);
   }
 
   /**
    * Click an element by ref.
    */
-  async click(refId: string, params?: { sessionId?: string }): Promise<string> {
-    const args: Record<string, unknown> = { ref_id: refId };
-    if (params?.sessionId) {
-      args.session_id = params.sessionId;
-    }
-    const result = await this.callTool("click", args);
+  async click(refId: string): Promise<string> {
+    const result = await this.callTool("click", { ref_id: refId });
     return this.text(result);
   }
 
   /**
    * Fill a textbox by ref.
    */
-  async fill(
-    refId: string,
-    text: string,
-    params?: { sessionId?: string }
-  ): Promise<string> {
-    const args: Record<string, unknown> = { ref_id: refId, text };
-    if (params?.sessionId) {
-      args.session_id = params.sessionId;
-    }
-    const result = await this.callTool("fill", args);
+  async fill(refId: string, text: string): Promise<string> {
+    const result = await this.callTool("fill", { ref_id: refId, text });
     return this.text(result);
   }
 
   /**
-   * List tabs in a session.
+   * List tabs in this process.
    */
-  async tabs(params?: { sessionId?: string }): Promise<{ session_id: string; tabs: TabInfo[] }> {
-    const args: Record<string, unknown> = {};
-    if (params?.sessionId) {
-      args.session_id = params.sessionId;
-    }
-    const result = await this.callTool("tabs", args);
+  async tabs(): Promise<{ tabs: TabInfo[] }> {
+    const result = await this.callTool("tabs", {});
     return JSON.parse(this.text(result));
   }
 
   /**
    * Focus a tab.
    */
-  async tabFocus(tabId: string, params?: { sessionId?: string }): Promise<TabInfo> {
-    const args: Record<string, unknown> = { tab_id: tabId };
-    if (params?.sessionId) {
-      args.session_id = params.sessionId;
-    }
-    const result = await this.callTool("tab_focus", args);
+  async tabFocus(tabId: string): Promise<TabInfo> {
+    const result = await this.callTool("tab_focus", { tab_id: tabId });
     return JSON.parse(this.text(result));
   }
 
   /**
    * Capture a screenshot. Returns PNG bytes.
    */
-  async screenshot(params?: { sessionId?: string }): Promise<Buffer> {
-    const args: Record<string, unknown> = {};
-    if (params?.sessionId) {
-      args.session_id = params.sessionId;
-    }
-    const result = await this.callTool("screenshot", args);
+  async screenshot(): Promise<Buffer> {
+    const result = await this.callTool("screenshot", {});
     const imageContent = result.content.find((c) => c.type === "image");
     if (!imageContent || !imageContent.data) {
       throw new Error("No image in screenshot response");

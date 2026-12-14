@@ -1,6 +1,5 @@
 //! Configuration loading from `config/default.toml` and environment overrides.
 
-use crate::browser::CdpConfig;
 use crate::content_block::ContentBlockConfig;
 use crate::policy::PolicyConfig;
 use crate::ratelimit::RateLimitConfig;
@@ -56,7 +55,7 @@ impl Default for PolicySection {
             allow_file: false,
             allow_evaluate_js: false,
             max_tabs_per_session: 8,
-            max_sessions: 16,
+            max_sessions: 1,
             navigation_timeout_ms: 30_000,
         }
     }
@@ -81,48 +80,14 @@ impl Default for ObservationSection {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
 pub struct BackendSection {
+    /// `servo` (default) or `stub` (tests).
     pub kind: String,
-    pub cdp: CdpSection,
 }
 
 impl Default for BackendSection {
     fn default() -> Self {
         Self {
-            kind: "stub".into(),
-            cdp: CdpSection::default(),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(default)]
-pub struct CdpSection {
-    pub chrome_path: String,
-    pub headless: bool,
-    pub args: Vec<String>,
-    /// Proxy server URL (e.g. "http://proxy:8080" or "socks5://proxy:1080").
-    pub proxy: String,
-    /// Bypass proxy for these hosts (comma-separated).
-    pub proxy_bypass: String,
-    /// Connect to existing CDP endpoint instead of launching Chrome.
-    /// Use for Lightpanda: "http://127.0.0.1:9222".
-    /// Set KOVAX_CDP_URL env var to override.
-    pub connect_url: String,
-}
-
-impl Default for CdpSection {
-    fn default() -> Self {
-        Self {
-            chrome_path: String::new(),
-            headless: true,
-            args: vec![
-                "--no-sandbox".into(),
-                "--disable-dev-shm-usage".into(),
-                "--disable-gpu".into(),
-            ],
-            proxy: String::new(),
-            proxy_bypass: String::new(),
-            connect_url: String::new(),
+            kind: "servo".into(),
         }
     }
 }
@@ -192,6 +157,9 @@ pub struct CookieSection {
     /// Directory for cookie persistence. Empty = disabled.
     /// Set KOVAX_COOKIES_DIR env var to override.
     pub dir: String,
+    /// Optional profile label loaded/saved for the single agent process.
+    /// Set KOVAX_COOKIE_PROFILE env var to override.
+    pub profile: String,
 }
 
 impl AppConfig {
@@ -292,58 +260,18 @@ impl AppConfig {
         matches!(bind, "127.0.0.1" | "::1" | "localhost")
     }
 
-    /// Resolve headless mode: env var overrides config file.
-    /// Set KOVAX_HEADLESS=false to show browser window.
-    pub fn resolve_headless(&self) -> bool {
-        std::env::var("KOVAX_HEADLESS")
+    /// Optional cookie profile name loaded at startup (`KOVAX_COOKIE_PROFILE`).
+    pub fn resolve_cookie_profile(&self) -> Option<String> {
+        std::env::var("KOVAX_COOKIE_PROFILE")
             .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(self.backend.cdp.headless)
-    }
-
-    /// Resolve proxy: env var overrides config file.
-    pub fn resolve_proxy(&self) -> Option<String> {
-        std::env::var("KOVAX_PROXY").ok().or_else(|| {
-            if self.backend.cdp.proxy.is_empty() {
-                None
-            } else {
-                Some(self.backend.cdp.proxy.clone())
-            }
-        })
-    }
-
-    /// Resolve CDP connect URL: env var overrides config file.
-    /// When set, Kovax connects to an existing CDP endpoint (e.g. Lightpanda)
-    /// instead of launching Chrome.
-    pub fn resolve_connect_url(&self) -> Option<String> {
-        std::env::var("KOVAX_CDP_URL").ok().or_else(|| {
-            if self.backend.cdp.connect_url.is_empty() {
-                None
-            } else {
-                Some(self.backend.cdp.connect_url.clone())
-            }
-        })
-    }
-
-    /// Build `CdpConfig` from the config file.
-    pub fn to_cdp_config(&self) -> CdpConfig {
-        CdpConfig {
-            chrome_path: if self.backend.cdp.chrome_path.is_empty() {
-                None
-            } else {
-                Some(self.backend.cdp.chrome_path.clone())
-            },
-            headless: self.resolve_headless(),
-            args: self.backend.cdp.args.clone(),
-            navigation_timeout_ms: self.policy.navigation_timeout_ms,
-            proxy: self.resolve_proxy(),
-            proxy_bypass: if self.backend.cdp.proxy_bypass.is_empty() {
-                None
-            } else {
-                Some(self.backend.cdp.proxy_bypass.clone())
-            },
-            connect_url: self.resolve_connect_url(),
-        }
+            .filter(|s| !s.is_empty())
+            .or_else(|| {
+                if self.cookies.profile.is_empty() {
+                    None
+                } else {
+                    Some(self.cookies.profile.clone())
+                }
+            })
     }
 
     /// Build `RateLimitConfig` from the config file.
@@ -411,7 +339,7 @@ mod tests {
     #[test]
     fn default_config_has_expected_values() {
         let cfg = AppConfig::default();
-        assert_eq!(cfg.backend.kind, "stub");
+        assert_eq!(cfg.backend.kind, "servo");
         assert!(cfg.policy.block_private_networks);
         assert!(!cfg.policy.allow_http);
         assert_eq!(cfg.observation.default_format, "a11y");
@@ -426,20 +354,13 @@ block_private_networks = false
 allow_http = true
 
 [backend]
-kind = "cdp"
-
-[backend.cdp]
-headless = false
-chrome_path = "/usr/bin/chromium"
-args = ["--verbose"]
+kind = "servo"
 "#;
         let cfg: AppConfig = toml::from_str(toml_str).unwrap();
-        assert_eq!(cfg.backend.kind, "cdp");
+        assert_eq!(cfg.backend.kind, "servo");
         assert_eq!(cfg.policy.allow_hosts, vec!["example.com"]);
         assert!(!cfg.policy.block_private_networks);
         assert!(cfg.policy.allow_http);
-        assert!(!cfg.backend.cdp.headless);
-        assert_eq!(cfg.backend.cdp.chrome_path, "/usr/bin/chromium");
     }
 
     #[test]
@@ -448,24 +369,14 @@ args = ["--verbose"]
         let policy = cfg.to_policy_config();
         assert!(policy.block_private_networks);
         assert!(!policy.allow_http);
-        assert_eq!(policy.max_sessions, 16);
-    }
-
-    #[test]
-    fn to_cdp_config_maps_fields() {
-        let cfg = AppConfig::default();
-        let cdp = cfg.to_cdp_config();
-        assert!(cdp.headless);
-        assert!(cdp.chrome_path.is_none());
-        assert_eq!(cdp.args.len(), 3);
+        assert_eq!(policy.max_sessions, 1);
     }
 
     #[test]
     fn env_overrides_backend_kind() {
         let cfg = AppConfig::default();
-        // Without env var, should use config value
         let kind = cfg.resolve_backend_kind();
-        assert_eq!(kind, "stub");
+        assert_eq!(kind, "servo");
     }
 
     #[test]

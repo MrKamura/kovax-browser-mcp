@@ -9,12 +9,13 @@ on:
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
+  LIBGL_ALWAYS_SOFTWARE: "1"
 
 jobs:
   check:
-    name: Check & Test
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    name: Check & Test (Servo / Ubuntu 24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
 
@@ -23,6 +24,24 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      - name: Install LLVM and Clang 20
+        uses: KyleMayes/install-llvm-action@v2
+        with:
+          version: "20"
+
+      - name: Install Servo system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential ca-certificates cmake curl g++ git gperf \
+            libdbus-1-dev libegl1-mesa-dev libfreetype6-dev libgl1-mesa-dri \
+            libgles2-mesa-dev libglib2.0-dev libharfbuzz-dev liblzma-dev \
+            libudev-dev libunwind-dev libvulkan1 libx11-dev libxcb-render0-dev \
+            libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-x11-0 libxkbcommon0 \
+            libxmu-dev libxmu6 m4 xorg-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            libgstreamer-plugins-base1.0-dev libgstreamer-plugins-good1.0-dev
+
       - name: Cache cargo
         uses: actions/cache@v5
         with:
@@ -30,9 +49,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-ubuntu2404-servo-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-
+            ${{ runner.os }}-ubuntu2404-servo-
 
       - name: Check formatting
         run: cargo fmt --check
@@ -46,117 +65,51 @@ jobs:
       - name: Test
         run: cargo test --verbose
 
-  cdp-integration:
-    name: CDP Integration Tests
-    runs-on: ubuntu-latest
-    needs: check
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache cargo
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-cdp-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-
-
-      - name: Install Chrome
-        uses: browser-actions/setup-chrome@v1
-        with:
-          chrome-version: stable
-
-      - name: Verify Chrome
-        run: google-chrome --version
-
-      - name: Run CDP integration tests
-        run: cargo test --test cdp_integration -- --nocapture --test-threads=1
-        env:
-          RUST_BACKTRACE: 1
-
-  lightpanda-integration:
-    name: Lightpanda Integration Tests
-    runs-on: ubuntu-latest
-    needs: check
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache cargo
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-lightpanda-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-
-
-      - name: Install Lightpanda
-        run: |
-          curl -fsSL -o lightpanda https://github.com/lightpanda-io/browser/releases/latest/download/lightpanda-x86_64-linux
-          chmod +x lightpanda
-          sudo mv lightpanda /usr/local/bin/
-          lightpanda --version || true
-
-      - name: Start Lightpanda
-        run: |
-          lightpanda serve --host 127.0.0.1 --port 9222 &
-          sleep 3
-          # Verify Lightpanda is running
-          curl -s http://127.0.0.1:9222/json/version || echo "Lightpanda status check failed"
-        env:
-          RUST_BACKTRACE: 1
-
-      - name: Run Lightpanda integration tests
-        run: cargo test --test lightpanda_integration -- --nocapture --test-threads=1
-        env:
-          LIGHTPANDA_URL: http://127.0.0.1:9222
-          RUST_BACKTRACE: 1
-
-  http-smoke:
-    name: HTTP production smoke
-    runs-on: ubuntu-latest
-    needs: check
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache cargo
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-
-
-      - name: Install Chrome
-        uses: browser-actions/setup-chrome@v1
-        with:
-          chrome-version: stable
-
-      - name: Build
-        run: cargo build --bin kovax-mcp
-
-      - name: Production HTTP smoke
+      - name: HTTP smoke (stub)
         run: python3 scripts/http_smoke.py --binary target/debug/kovax-mcp
 
-  # Token benchmark: python benchmarks/token_benchmark.py
+  servo-spike:
+    name: Cookie jar spike
+    runs-on: ubuntu-24.04
+    needs: check
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
 
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install LLVM and Clang 20
+        uses: KyleMayes/install-llvm-action@v2
+        with:
+          version: "20"
+
+      - name: Install Servo system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential ca-certificates cmake curl g++ git gperf \
+            libdbus-1-dev libegl1-mesa-dev libfreetype6-dev libgl1-mesa-dri \
+            libgles2-mesa-dev libglib2.0-dev libharfbuzz-dev liblzma-dev \
+            libudev-dev libunwind-dev libvulkan1 libx11-dev libxcb-render0-dev \
+            libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-x11-0 libxkbcommon0 \
+            libxmu-dev libxmu6 m4 xorg-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            libgstreamer-plugins-base1.0-dev libgstreamer-plugins-good1.0-dev
+
+      - name: Cache cargo
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-ubuntu2404-servo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-ubuntu2404-servo-
+
+      - name: Run cookie isolation spike
+        run: |
+          set -o pipefail
+          cargo run --example servo_cookie_spike --verbose 2>&1 | tee spike.log
+          grep -E 'servo_cookie_spike: RESULT=(LEAKED|ISOLATED)' spike.log

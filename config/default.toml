@@ -1,4 +1,4 @@
-# Kovax MCP — default policy for agent browsing
+# Kovax MCP — default policy for agent browsing (Servo, single-agent)
 
 [policy]
 # Empty allowlist = all https hosts permitted (still blocks private/loopback by default)
@@ -8,84 +8,45 @@ allow_http = false
 allow_file = false
 allow_evaluate_js = false
 max_tabs_per_session = 8
-max_sessions = 16
+max_sessions = 1
 navigation_timeout_ms = 30000
 
 [observation]
-# Default snapshot format returned to agents
 default_format = "a11y" # a11y | markdown | both
 max_snapshot_chars = 48000
 
 [backend]
-# stub | cdp
-# - stub: in-memory fake (dev/tests, no real browser)
-# - cdp: real Chromium via Chrome DevTools Protocol
-# Set KOVAX_BACKEND=stub env var to use stub at runtime
-kind = "cdp"
-
-[backend.cdp]
-# Chrome executable path (auto-detect if empty)
-chrome_path = ""
-# Launch headless (true = no window, false = show browser)
-# Set KOVAX_HEADLESS=false env var to override
-headless = true
-# Additional Chrome args
-args = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"]
-# Proxy server (e.g. "http://proxy:8080" or "socks5://proxy:1080")
-# Set KOVAX_PROXY env var to override
-proxy = ""
-# Bypass proxy for these hosts (comma-separated, e.g. "localhost,127.0.0.1")
-proxy_bypass = "localhost,127.0.0.1"
-# Connect to existing CDP endpoint instead of launching Chrome.
-# Use for Lightpanda: "http://127.0.0.1:9222"
-# Set KOVAX_CDP_URL env var to override
-connect_url = ""
+# servo (default) | stub (in-memory fake for tests)
+# Set KOVAX_BACKEND=stub for tests without Servo
+kind = "servo"
 
 [transport]
 # stdio | http
 kind = "stdio"
-# Port for HTTP transport
 port = 3000
-# Bind address for HTTP transport (default: loopback only)
-# Set to 0.0.0.0 for Docker/remote access — requires KOVAX_HTTP_TOKEN
 bind = "127.0.0.1"
-# Bearer token for HTTP transport. Required when binding to non-loopback.
-# Set via KOVAX_HTTP_TOKEN env var or here.
 http_token = ""
 
 [audit]
-# Path to audit log file (JSON lines). Empty = disabled.
-# Set KOVAX_AUDIT_LOG env var to override.
 path = ""
 
 [rate_limit]
-# Enable per-session rate limiting
 enabled = false
-# Max actions per minute per session (0 = unlimited)
 max_navigations_per_min = 60
 max_snapshots_per_min = 120
 max_clicks_per_min = 120
 max_fills_per_min = 60
 
 [content_block]
-# Enable ad/tracker blocking
 enabled = false
-# Additional domains to block
 extra_block_domains = []
-# Domains to never block (override built-in list)
 allow_domains = []
 
 [cookies]
-# Directory for cookie persistence (enables login session reuse)
-# Empty = disabled. Set KOVAX_COOKIES_DIR env var to override.
-# Example: dir = "./cookies" or dir = "/var/lib/kovax/cookies"
+# Directory for cookie persistence. Empty = disabled.
 dir = ""
+# Optional single-agent profile label (KOVAX_COOKIE_PROFILE)
+profile = ""
 
 [[extractor]]
 # Custom extractors — define your own JS scripts to run on pages.
-# Built-in extractors (links, forms, tables, meta, headings, images, scripts) are always available.
-# Example:
-# name = "prices"
-# description = "Extract product prices from e-commerce pages"
-# script = "(() => { return [...document.querySelectorAll('.price')].map(el => el.textContent.trim()); })()"
-# url_pattern = "*.shop.com/*"

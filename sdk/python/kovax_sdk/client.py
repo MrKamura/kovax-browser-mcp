@@ -1,4 +1,4 @@
-"""Kovax MCP Python SDK — spawn kovax-mcp and call its tools."""
+"""Kovax MCP Python SDK — spawn kovax-mcp and call its tools (Servo, single-agent)."""
 
 import asyncio
 import json
@@ -8,11 +8,12 @@ from typing import Any, Optional
 
 class KovaxClient:
     """Client for Kovax MCP browser runtime.
-    
+
     Spawns a kovax-mcp process and communicates via MCP stdio transport.
-    
+    One process = one cookie jar (no multi-session tools).
+
     Usage:
-        async with KovaxClient() as kovax:
+        async with KovaxClient(backend="servo") as kovax:
             await kovax.goto("https://example.com")
             snap = await kovax.snapshot()
             print(snap)
@@ -21,7 +22,7 @@ class KovaxClient:
     def __init__(
         self,
         binary_path: str = "kovax-mcp",
-        backend: str = "stub",
+        backend: str = "servo",
         env: Optional[dict[str, str]] = None,
     ):
         self._binary = binary_path
@@ -36,7 +37,7 @@ class KovaxClient:
         env = os.environ.copy()
         env["KOVAX_BACKEND"] = self._backend
         env.update(self._env)
-        
+
         self._process = subprocess.Popen(
             [self._binary],
             stdin=subprocess.PIPE,
@@ -44,7 +45,6 @@ class KovaxClient:
             stderr=subprocess.PIPE,
             env=env,
         )
-        # Initialize MCP
         await self._initialize()
 
     async def stop(self):
@@ -65,20 +65,19 @@ class KovaxClient:
         """Send a JSON-RPC message and read the response."""
         if not self._process or not self._process.stdin or not self._process.stdout:
             raise RuntimeError("Not connected. Call start() first.")
-        
+
         data = json.dumps(message)
         content = f"Content-Length: {len(data)}\r\n\r\n{data}"
         self._process.stdin.write(content.encode())
         self._process.stdin.flush()
-        
+
         return await self._read_response()
 
     async def _read_response(self) -> dict:
         """Read a JSON-RPC response from stdout."""
         if not self._process or not self._process.stdout:
             raise RuntimeError("Not connected.")
-        
-        # Read headers
+
         headers = {}
         while True:
             line = self._process.stdout.readline().decode().strip()
@@ -87,11 +86,11 @@ class KovaxClient:
             if ":" in line:
                 key, value = line.split(":", 1)
                 headers[key.strip()] = value.strip()
-        
+
         content_length = int(headers.get("Content-Length", 0))
         if content_length == 0:
             raise RuntimeError("No Content-Length header")
-        
+
         body = self._process.stdout.read(content_length).decode()
         return json.loads(body)
 
@@ -108,7 +107,6 @@ class KovaxClient:
                 "clientInfo": {"name": "kovax-sdk", "version": "0.1.0"},
             },
         })
-        # Send initialized notification
         await self._send({
             "jsonrpc": "2.0",
             "method": "notifications/initialized",
@@ -123,11 +121,10 @@ class KovaxClient:
             "method": "tools/call",
             "params": {"name": name, "arguments": arguments},
         })
-        
+
         result = response.get("result", {})
         content = result.get("content", [])
-        
-        # Return text content
+
         for block in content:
             if block.get("type") == "text":
                 text = block.get("text", "")
@@ -137,55 +134,26 @@ class KovaxClient:
                     return text
         return result
 
-    # --- High-level tools ---
+    async def goto(self, url: str) -> dict:
+        return await self._call_tool("goto", {"url": url})
 
-    async def session_new(self, label: Optional[str] = None) -> dict:
-        args = {}
-        if label:
-            args["label"] = label
-        return await self._call_tool("session_new", args)
+    async def snapshot(self, format: str = "a11y") -> str:
+        return await self._call_tool("snapshot", {"format": format})
 
-    async def session_list(self) -> list:
-        return await self._call_tool("session_list", {})
+    async def markdown(self) -> str:
+        return await self._call_tool("markdown", {})
 
-    async def session_close(self, session_id: str) -> str:
-        return await self._call_tool("session_close", {"session_id": session_id})
+    async def click(self, ref_id: str) -> str:
+        return await self._call_tool("click", {"ref_id": ref_id})
 
-    async def goto(self, url: str, session_id: Optional[str] = None) -> dict:
-        args = {"url": url}
-        if session_id:
-            args["session_id"] = session_id
-        return await self._call_tool("goto", args)
+    async def fill(self, ref_id: str, text: str) -> str:
+        return await self._call_tool("fill", {"ref_id": ref_id, "text": text})
 
-    async def snapshot(self, session_id: Optional[str] = None, format: str = "a11y") -> str:
-        args = {"format": format}
-        if session_id:
-            args["session_id"] = session_id
-        return await self._call_tool("snapshot", args)
+    async def tabs(self) -> dict:
+        return await self._call_tool("tabs", {})
 
-    async def markdown(self, session_id: Optional[str] = None) -> str:
-        args = {}
-        if session_id:
-            args["session_id"] = session_id
-        return await self._call_tool("markdown", args)
-
-    async def click(self, ref_id: str, session_id: Optional[str] = None) -> str:
-        args = {"ref_id": ref_id}
-        if session_id:
-            args["session_id"] = session_id
-        return await self._call_tool("click", args)
-
-    async def fill(self, ref_id: str, text: str, session_id: Optional[str] = None) -> str:
-        args = {"ref_id": ref_id, "text": text}
-        if session_id:
-            args["session_id"] = session_id
-        return await self._call_tool("fill", args)
-
-    async def tabs(self, session_id: Optional[str] = None) -> dict:
-        args = {}
-        if session_id:
-            args["session_id"] = session_id
-        return await self._call_tool("tabs", args)
+    async def tab_focus(self, tab_id: str) -> dict:
+        return await self._call_tool("tab_focus", {"tab_id": tab_id})
 
     async def status(self) -> dict:
         return await self._call_tool("status", {})
