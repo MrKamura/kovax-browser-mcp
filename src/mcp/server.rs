@@ -89,6 +89,18 @@ pub struct KovaxServer {
     tool_router: ToolRouter<Self>,
 }
 
+/// Dependencies for constructing a single-agent [`KovaxServer`].
+pub struct KovaxServerDeps {
+    pub policy: PolicyConfig,
+    pub backend: Arc<dyn BrowserBackend>,
+    pub cookie_store: CookieStore,
+    pub cookie_profile: Option<String>,
+    pub audit: AuditLog,
+    pub rate_limiter: RateLimiter,
+    pub content_blocker: ContentBlocker,
+    pub extractor_defs: Vec<crate::extractor::ExtractorDef>,
+}
+
 impl KovaxServer {
     /// Tool metadata without starting Servo (for annotation / schema tests).
     pub fn tool_router_for_tests() -> ToolRouter<Self> {
@@ -96,25 +108,21 @@ impl KovaxServer {
     }
 
     /// Fully configured single-agent Servo server.
-    pub async fn with_backend(
-        policy: PolicyConfig,
-        backend: Arc<dyn BrowserBackend>,
-        cookie_store: CookieStore,
-        cookie_profile: Option<String>,
-        audit: AuditLog,
-        rate_limiter: RateLimiter,
-        content_blocker: ContentBlocker,
-        extractor_defs: Vec<crate::extractor::ExtractorDef>,
-    ) -> Result<Self, KovaxError> {
-        let policy = Arc::new(PolicyGuard::new(policy));
-        let runtime =
-            BrowserRuntime::new(policy, backend, Arc::new(cookie_store), cookie_profile).await?;
+    pub async fn with_backend(deps: KovaxServerDeps) -> Result<Self, KovaxError> {
+        let policy = Arc::new(PolicyGuard::new(deps.policy));
+        let runtime = BrowserRuntime::new(
+            policy,
+            deps.backend,
+            Arc::new(deps.cookie_store),
+            deps.cookie_profile,
+        )
+        .await?;
         Ok(Self {
             runtime: Arc::new(runtime),
-            audit: Arc::new(audit),
-            rate_limiter: Arc::new(rate_limiter),
-            content_blocker: Arc::new(content_blocker),
-            extractors: Arc::new(ExtractorRegistry::with_custom(&extractor_defs)),
+            audit: Arc::new(deps.audit),
+            rate_limiter: Arc::new(deps.rate_limiter),
+            content_blocker: Arc::new(deps.content_blocker),
+            extractors: Arc::new(ExtractorRegistry::with_custom(&deps.extractor_defs)),
             tool_router: Self::tool_router(),
         })
     }

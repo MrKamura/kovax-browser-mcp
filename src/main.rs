@@ -1,7 +1,7 @@
 use anyhow::Result;
 use kovax_mcp::{
     browser::{BrowserBackend, ServoBackend},
-    AppConfig, AuditLog, ContentBlocker, CookieStore, KovaxServer, RateLimiter,
+    AppConfig, AuditLog, ContentBlocker, CookieStore, KovaxServer, KovaxServerDeps, RateLimiter,
 };
 use rmcp::{
     transport::{
@@ -96,7 +96,7 @@ async fn main() -> Result<()> {
     tracing::info!("using Servo backend (single-agent, shared cookie jar)");
     let backend: Arc<dyn BrowserBackend> = Arc::new(ServoBackend::new(policy_for_backend)?);
 
-    let server = KovaxServer::with_backend(
+    let server = KovaxServer::with_backend(KovaxServerDeps {
         policy,
         backend,
         cookie_store,
@@ -105,7 +105,7 @@ async fn main() -> Result<()> {
         rate_limiter,
         content_blocker,
         extractor_defs,
-    )
+    })
     .await?;
 
     match transport_kind.as_str() {

@@ -2,4 +2,4 @@
 
 mod server;
 
-pub use server::KovaxServer;
+pub use server::{KovaxServer, KovaxServerDeps};

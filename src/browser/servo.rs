@@ -26,6 +26,9 @@ use uuid::Uuid;
 
 const LOOP_BUDGET: Duration = Duration::from_secs(60);
 
+type ScreenshotSlot = Rc<RefCell<Option<std::result::Result<Vec<u8>, String>>>>;
+type JsEvalSlot = Rc<RefCell<Option<std::result::Result<JSValue, String>>>>;
+
 #[derive(Default)]
 struct WakeFlag {
     flag: StdMutex<bool>,
@@ -676,8 +679,7 @@ fn handle_cmd(
                 return;
             };
             tab.webview.paint();
-            let slot: Rc<RefCell<Option<std::result::Result<Vec<u8>, String>>>> =
-                Rc::new(RefCell::new(None));
+            let slot: ScreenshotSlot = Rc::new(RefCell::new(None));
             let slot_cb = slot.clone();
             tab.webview.take_screenshot(None, move |result| {
                 *slot_cb.borrow_mut() = Some(match result {
@@ -827,8 +829,7 @@ fn wait_load(servo: &Servo, wake: &WakeFlag, del: &TabDelegate) {
 
 fn eval_js(servo: &Servo, wake: &WakeFlag, webview: &WebView, script: &str) -> Result<JSValue> {
     let deadline = Instant::now() + LOOP_BUDGET;
-    let slot: Rc<RefCell<Option<std::result::Result<JSValue, String>>>> =
-        Rc::new(RefCell::new(None));
+    let slot: JsEvalSlot = Rc::new(RefCell::new(None));
     let slot_cb = slot.clone();
     webview.evaluate_javascript(script, move |result| {
         *slot_cb.borrow_mut() = Some(result.map_err(|e| format!("{e:?}")));

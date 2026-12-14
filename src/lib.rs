@@ -17,6 +17,6 @@ pub use config::AppConfig;
 pub use content_block::ContentBlocker;
 pub use cookie_store::CookieStore;
 pub use error::{KovaxError, Result};
-pub use mcp::KovaxServer;
+pub use mcp::{KovaxServer, KovaxServerDeps};
 pub use policy::{PolicyConfig, PolicyGuard};
 pub use ratelimit::RateLimiter;
