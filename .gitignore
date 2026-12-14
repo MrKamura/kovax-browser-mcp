@@ -22,3 +22,6 @@ Thumbs.db
 # Agent / tooling
 .cursor/
 agent-tools/
+
+# Local planning notes. Not published.
+/docs/plan/

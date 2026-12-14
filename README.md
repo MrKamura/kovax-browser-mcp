@@ -182,7 +182,7 @@ Memory and speed multiples against other products are not claimed here. Those ol
 - Pre-request interception (`Fetch.enable`) is not implemented. A redirect or a click can reach a private host before the policy check runs.
 - Content blocking applies to the `goto` URL only, not to subresources.
 
-See [`docs/COMPARISON.md`](docs/COMPARISON.md) for detailed comparison.
+See [`docs/COMPARISON.md`](docs/COMPARISON.md) for the detailed comparison.
 
 ## How big an observation is
 

@@ -83,7 +83,6 @@ impl Default for ObservationSection {
 pub struct BackendSection {
     pub kind: String,
     pub cdp: CdpSection,
-    pub firefox: FirefoxSection,
 }
 
 impl Default for BackendSection {
@@ -91,25 +90,6 @@ impl Default for BackendSection {
         Self {
             kind: "stub".into(),
             cdp: CdpSection::default(),
-            firefox: FirefoxSection::default(),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(default)]
-pub struct FirefoxSection {
-    pub firefox_path: String,
-    pub headless: bool,
-    pub proxy: String,
-}
-
-impl Default for FirefoxSection {
-    fn default() -> Self {
-        Self {
-            firefox_path: String::new(),
-            headless: true,
-            proxy: String::new(),
         }
     }
 }
@@ -363,24 +343,6 @@ impl AppConfig {
                 Some(self.backend.cdp.proxy_bypass.clone())
             },
             connect_url: self.resolve_connect_url(),
-        }
-    }
-
-    /// Build `FirefoxConfig` from the config file.
-    pub fn to_firefox_config(&self) -> crate::browser::FirefoxConfig {
-        crate::browser::FirefoxConfig {
-            firefox_path: if self.backend.firefox.firefox_path.is_empty() {
-                None
-            } else {
-                Some(self.backend.firefox.firefox_path.clone())
-            },
-            headless: self.resolve_headless(),
-            navigation_timeout_ms: self.policy.navigation_timeout_ms,
-            proxy: if self.backend.firefox.proxy.is_empty() {
-                None
-            } else {
-                Some(self.backend.firefox.proxy.clone())
-            },
         }
     }
 

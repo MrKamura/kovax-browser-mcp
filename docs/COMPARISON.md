@@ -69,7 +69,7 @@ Specific memory figures require measured benchmarks against each competitor and 
 - Audit, rate limits, content blocking, host allowlists, and cookie persistence are in the binary and off until configured.
 
 **Known limitations:**
-- Firefox backend is unavailable: WebDriver BiDi does not support browser contexts, so sessions cannot be isolated. `KOVAX_BACKEND=firefox` refuses to start.
+- There is no Firefox backend. `KOVAX_BACKEND=firefox` exits at startup because WebDriver BiDi cannot isolate sessions.
 - DNS rebinding is not prevented: Chrome resolves the hostname on every navigation (including the first `goto`), not only after a redirect. An attacker controlling DNS can return a different address on each lookup.
 - Pre-request redirect interception (CDP `Fetch.enable`) is planned but not yet implemented. Redirects are currently checked post-hoc.
 - Content blocking applies to the `goto` URL only, not to images, scripts, or other subresources.
@@ -119,7 +119,7 @@ Performance comparisons require measured benchmarks under identical conditions a
 
 ## Benchmarks
 
-Full benchmark results: [`benchmarks/COMPLETE_GUIDE.md`](benchmarks/COMPLETE_GUIDE.md).
+Token benchmark: [`benchmarks/README.md`](../benchmarks/README.md).
 
 Token efficiency is reproducible via `python benchmarks/token_benchmark.py`. Memory and latency comparisons against specific competitors require measured benchmarks and are not cited.
 
@@ -132,4 +132,4 @@ Token efficiency is reproducible via `python benchmarks/token_benchmark.py`. Mem
 - HTTP transport with bearer token auth and health probes
 - Single 15 MB binary with zero runtime dependencies
 
-**Not yet available:** Firefox backend (no browser context isolation), pre-request redirect interception, measured competitor benchmarks.
+**Not yet available:** pre-request redirect interception, measured competitor benchmarks. `KOVAX_BACKEND=firefox` exits at startup.

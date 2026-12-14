@@ -1,6 +1,6 @@
 //! Session-isolated browser backend.
 //!
-//! Wraps a shared CDP/Firefox process with a per-session browser context,
+//! Wraps a shared CDP process with a per-session browser context,
 //! so each session gets isolated cookies, cache, and localStorage — the same
 //! boundary Playwright and Puppeteer enforce via `browser.newContext()`.
 //!
@@ -18,11 +18,11 @@ use tokio::sync::Mutex;
 
 /// A session-isolated browser backend backed by a shared browser process.
 ///
-/// Each `SessionBackend` owns one browser context (CDP) or user context
-/// (Firefox). All tabs created through it live in that context, and the
-/// wrapper refuses to operate on tabs it did not create.
+/// Each `SessionBackend` owns one CDP browser context. All tabs created
+/// through it live in that context, and the wrapper refuses to operate on
+/// tabs it did not create.
 pub struct SessionBackend {
-    /// The shared browser process (Chrome or Firefox).
+    /// The shared Chrome process.
     inner: Arc<dyn BrowserBackend>,
     /// Opaque context ID returned by `inner.create_browser_context()`.
     context_id: String,

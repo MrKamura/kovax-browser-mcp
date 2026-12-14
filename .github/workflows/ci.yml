@@ -158,7 +158,5 @@ jobs:
       - name: Production HTTP smoke
         run: python3 scripts/http_smoke.py --binary target/debug/kovax-mcp
 
-  # Benchmark job removed from CI to avoid unnecessary runs on every commit.
-  # Run benchmarks manually: python benchmarks/run_all.py
-  # Or trigger via workflow_dispatch if needed.
+  # Token benchmark: python benchmarks/token_benchmark.py
 

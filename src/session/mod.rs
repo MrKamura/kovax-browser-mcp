@@ -79,7 +79,7 @@ impl SessionStore {
 
         // Wrap in a session-isolated backend that owns a browser context.
         //
-        // Real browser backends (CDP, Firefox) MUST have an isolated context:
+        // Real browser backends (CDP) MUST have an isolated context:
         // if context creation fails we refuse the session rather than silently
         // run it in the shared context (which would leak cookies across
         // sessions). StubBackend is the exception — it is already isolated by

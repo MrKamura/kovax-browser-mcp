@@ -1,12 +1,10 @@
 //! Browser backend abstraction — agents never depend on Stub/CDP/Servo details.
 
 mod cdp;
-mod firefox;
 mod session_backend;
 mod stub;
 
 pub use cdp::{CdpBackend, CdpConfig};
-pub use firefox::{FirefoxBbackend, FirefoxConfig};
 pub use session_backend::SessionBackend;
 pub use stub::StubBackend;
 
@@ -20,7 +18,6 @@ pub enum BackendKind {
     #[default]
     Stub,
     Cdp,
-    Firefox,
     Servo,
 }
 
@@ -122,7 +119,7 @@ pub trait BrowserBackend: Send + Sync {
     /// Shut down this backend and release all resources.
     ///
     /// For session-isolated backends this disposes the browser context.
-    /// For the shared CDP/Firefox backend this is a no-op (the process
+    /// For the shared CDP backend this is a no-op (the process
     /// is shared). Stub is a no-op.
     async fn shutdown(&self) -> Result<()> {
         Ok(())
