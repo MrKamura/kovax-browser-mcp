@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-14
+
+### Fixed
+
+- Every MCP tool publishes boolean hints for read-only, destructive, idempotent, and open-world behavior.
+- The shortest tool descriptions now say when to call the tool and what it changes.
+
 ## [1.0.0] - 2026-12-12
 
 First stable release of the local MCP browser. The public contract is what the README security model says: policy on navigation, one Chrome process with a browser context per session, and HTTP that stays on localhost unless a bearer token is set.

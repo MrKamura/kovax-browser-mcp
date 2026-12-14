@@ -34,13 +34,13 @@ Pre-built binaries are attached to every [GitHub Release](https://github.com/MrK
 
 | Platform | File |
 |----------|------|
-| **Windows** x86_64 | `kovax-mcp-1.0.0-windows-x86_64.exe` |
-| **Linux** x86_64 | `kovax-mcp-1.0.0-linux-x86_64` |
-| **macOS** Apple Silicon | `kovax-mcp-1.0.0-macos-aarch64` |
+| **Windows** x86_64 | `kovax-mcp-1.0.1-windows-x86_64.exe` |
+| **Linux** x86_64 | `kovax-mcp-1.0.1-linux-x86_64` |
+| **macOS** Apple Silicon | `kovax-mcp-1.0.1-macos-aarch64` |
 
 The version in the filename matches the release tag. Each binary has a `.sha256` checksum file next to it.
 
-**Version:** [`1.0.0`](https://github.com/MrKamura/kovax-mcp/releases/tag/v1.0.0)
+**Version:** [`1.0.1`](https://github.com/MrKamura/kovax-mcp/releases/tag/v1.0.1)
 
 ## Quick start
 
