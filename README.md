@@ -225,7 +225,7 @@ Extract structured data from pages using JavaScript. Built-in extractors:
 | `images` | All images with src, alt, dimensions |
 | `scripts` | Script sources and inline count |
 
-Define custom extractors in `config/default.toml`:
+Define custom extractors in a config file (see [Configuration](#configuration)):
 
 ```toml
 [[extractor]]
@@ -243,7 +243,7 @@ extract(extractor="links") → run on current page
 
 ## Optional features
 
-These stay off until set in `config/default.toml`:
+These stay off until set in a config file or with the matching environment variables:
 
 ### Audit log
 ```toml
@@ -335,9 +335,59 @@ proxy_bypass = "localhost,127.0.0.1"
 
 ## Configuration
 
-Config is loaded from `config/default.toml` at startup. Override with `KOVAX_CONFIG=/path/to/config.toml`.
+The release binary already embeds the same defaults as [`config/default.toml`](config/default.toml). You do not need that file next to the `.exe` for a normal install. Change settings in one of two ways.
 
-Environment variables override config file values.
+### Environment variables in the MCP client
+
+For headless mode, proxy, audit path, cookie dir, and most other switches, put them in the client's `env` block. They override both the built-in defaults and any config file.
+
+```json
+{
+  "mcpServers": {
+    "kovax": {
+      "command": "C:/Tools/kovax-mcp.exe",
+      "env": {
+        "KOVAX_HEADLESS": "false",
+        "KOVAX_PROXY": "http://proxy:8080",
+        "KOVAX_AUDIT_LOG": "C:/Tools/kovax-audit.log",
+        "KOVAX_COOKIES_DIR": "C:/Tools/kovax-cookies",
+        "RUST_LOG": "info"
+      }
+    }
+  }
+}
+```
+
+The full list is in [Environment variables](#environment-variables).
+
+### Your own TOML file
+
+Use a file when you need host allowlists, rate limits, content blocking, or custom extractors. Download the sample from the repo, edit it, and point `KOVAX_CONFIG` at the absolute path:
+
+```powershell
+curl.exe -fsSL -o C:\Tools\kovax.toml https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/config/default.toml
+```
+
+```json
+{
+  "mcpServers": {
+    "kovax": {
+      "command": "C:/Tools/kovax-mcp.exe",
+      "env": {
+        "KOVAX_CONFIG": "C:/Tools/kovax.toml"
+      }
+    }
+  }
+}
+```
+
+Load order at startup:
+
+1. `KOVAX_CONFIG` if set and the file opens
+2. otherwise `config/default.toml` relative to the process working directory
+3. otherwise the built-in defaults
+
+Cursor usually does not start the process in this repository, so without `KOVAX_CONFIG` the binary will not see `config/default.toml` from GitHub and will use the built-ins. Restart the MCP client after changing `env` or the TOML file.
 
 ## Policy defaults
 
@@ -349,7 +399,7 @@ On before you edit a config file:
 - `evaluate_js` off. A custom extractor cannot skip that gate by reusing a built-in name.
 - One Chrome browser context per session
 - Navigation timeout: 30s
-- Session / tab caps (`config/default.toml`)
+- Session / tab caps from the config defaults
 
 Host allowlists, audit, rate limits, content blocking, and cookie persistence stay off until configured.
 
