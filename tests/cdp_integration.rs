@@ -38,6 +38,12 @@ fn chrome_available() -> bool {
 
 /// Create a CDP backend for testing, or skip if Chrome is not available.
 async fn create_test_backend() -> Option<CdpBackend> {
+    create_test_backend_with_policy(kovax_mcp::policy::PolicyConfig::default()).await
+}
+
+async fn create_test_backend_with_policy(
+    policy: kovax_mcp::policy::PolicyConfig,
+) -> Option<CdpBackend> {
     if !chrome_available() {
         eprintln!("SKIP: Chrome/Chromium not found, skipping CDP integration test");
         return None;
@@ -49,9 +55,7 @@ async fn create_test_backend() -> Option<CdpBackend> {
         ..Default::default()
     };
 
-    let policy = std::sync::Arc::new(kovax_mcp::policy::PolicyGuard::new(
-        kovax_mcp::policy::PolicyConfig::default(),
-    ));
+    let policy = std::sync::Arc::new(kovax_mcp::policy::PolicyGuard::new(policy));
 
     match CdpBackend::new(config, policy).await {
         Ok(backend) => Some(backend),
@@ -747,4 +751,89 @@ async fn cdp_evaluate_js_on_blank_page() {
 
     // Should not crash, may return empty string
     let _ = result;
+}
+
+// =============================================================================
+// Fetch.enable Document policy
+// =============================================================================
+
+#[tokio::test]
+async fn cdp_fetch_blocks_navigate_to_loopback() {
+    let policy = kovax_mcp::policy::PolicyConfig {
+        allow_http: true,
+        ..Default::default()
+    };
+    let Some(backend) = create_test_backend_with_policy(policy).await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+    // CDP navigate has no pre-goto policy check; Fetch must fail the Document request.
+    let err = backend
+        .navigate(&tab.id, "http://127.0.0.1:9/")
+        .await
+        .expect_err("loopback Document navigation must be denied");
+    let msg = err.to_string();
+    assert!(
+        msg.contains("blocked")
+            || msg.contains("private")
+            || msg.contains("loopback")
+            || msg.contains("navigation")
+            || msg.contains("failed"),
+        "unexpected error: {msg}"
+    );
+
+    let href = backend
+        .evaluate_js(&tab.id, "location.href")
+        .await
+        .unwrap();
+    let href = href.as_str().unwrap_or_default();
+    assert!(
+        !href.starts_with("http://127.0.0.1:9"),
+        "tab must not stay on the blocked loopback URL, got {href}"
+    );
+}
+
+#[tokio::test]
+async fn cdp_fetch_blocks_click_navigation_to_loopback() {
+    let policy = kovax_mcp::policy::PolicyConfig {
+        allow_http: true,
+        allow_evaluate_js: true,
+        ..Default::default()
+    };
+    let Some(backend) = create_test_backend_with_policy(policy).await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+    // Inject a link without going through goto policy (about:blank page).
+    backend
+        .evaluate_js(
+            &tab.id,
+            r#"(() => {
+                document.open();
+                document.write('<!doctype html><a id="t" href="http://127.0.0.1:9/">go</a>');
+                document.close();
+                return 'ok';
+            })()"#,
+        )
+        .await
+        .unwrap();
+
+    let _ = backend
+        .evaluate_js(&tab.id, "document.getElementById('t').click(); 'clicked'")
+        .await;
+
+    // Give Fetch + navigation a moment to settle.
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+
+    let href = backend
+        .evaluate_js(&tab.id, "location.href")
+        .await
+        .unwrap();
+    let href = href.as_str().unwrap_or_default();
+    assert!(
+        !href.starts_with("http://127.0.0.1:9"),
+        "click must not land on blocked loopback URL, got {href}"
+    );
 }

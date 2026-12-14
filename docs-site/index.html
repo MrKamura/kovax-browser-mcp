@@ -443,7 +443,7 @@
           </div>
         </div>
         <ul class="limits">
-          <li data-i18n="lim_1" data-i18n-html="1">A redirect or a click can still reach a private host before the check runs. Blocking the request first needs CDP <span class="mono">Fetch.enable</span>, which is not shipped. A denied final URL is sent to <span class="mono">about:blank</span>.</li>
+          <li data-i18n="lim_1" data-i18n-html="1">Document navigations (redirects and link clicks) are checked with CDP <span class="mono">Fetch.enable</span> before the request is sent. Scripts, images, and other non-Document subresources are not Fetch-gated. A denied final URL is still sent to <span class="mono">about:blank</span>.</li>
           <li data-i18n="lim_2">Chrome resolves the name again when it connects, so DNS rebinding is not prevented.</li>
           <li data-i18n="lim_3" data-i18n-html="1">Content blocking looks at the <span class="mono">goto</span> URL, not at images and scripts on the page.</li>
         </ul>
@@ -701,7 +701,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         sec_off_3: "<strong>Лимиты</strong> на сессию.",
         sec_off_4: "<strong>Блокировка контента</strong> для доменов рекламы и трекеров.",
         sec_off_5: "<strong>Файлы cookie</strong>, чтобы помеченная сессия снова вошла после перезапуска.",
-        lim_1: "Редирект или клик всё ещё может дойти до частного хоста до проверки. Запрет до отправки — это CDP <span class=\"mono\">Fetch.enable</span>, его в релизе нет. Если конечный адрес запрещён, вкладка уходит на <span class=\"mono\">about:blank</span>.",
+        lim_1: "Document-навигации (редиректы и клики по ссылкам) проверяются через CDP <span class=\"mono\">Fetch.enable</span> до отправки запроса. Скрипты, картинки и прочие не-Document ресурсы не перехватываются. Если конечный адрес запрещён, вкладка всё равно уходит на <span class=\"mono\">about:blank</span>.",
         lim_2: "Chrome резолвит имя ещё раз в момент соединения, поэтому DNS rebinding не закрыт.",
         lim_3: "Блокировка контента смотрит на URL в <span class=\"mono\">goto</span>, не на картинки и скрипты страницы.",
         tools_title: "Инструменты",

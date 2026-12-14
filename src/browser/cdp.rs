@@ -7,21 +7,96 @@ use super::{
     A11yNode, BackendKind, BrowserBackend, NavigateResult, PersistedCookie, Snapshot, TabInfo,
 };
 use crate::error::{KovaxError, Result};
+use crate::policy::PolicyGuard;
 use async_trait::async_trait;
 use chromiumoxide::browser::{Browser, BrowserConfig};
 use chromiumoxide::cdp::browser_protocol::browser::BrowserContextId;
+use chromiumoxide::cdp::browser_protocol::fetch::{
+    ContinueRequestParams, EventRequestPaused, FailRequestParams,
+};
+use chromiumoxide::cdp::browser_protocol::network::{ErrorReason, ResourceType};
 use chromiumoxide::cdp::browser_protocol::page::CaptureScreenshotFormat;
 use chromiumoxide::cdp::browser_protocol::target::{
     CreateBrowserContextParams, CreateTargetParams,
 };
 use chromiumoxide::cdp::js_protocol::runtime::EvaluateParams;
+use chromiumoxide::handler::HandlerConfig;
 use chromiumoxide::page::{Page, ScreenshotParams};
 use futures::StreamExt;
 use std::collections::HashMap;
 
 use std::sync::Arc;
 use tokio::sync::{oneshot, Mutex};
+use tokio::task::JoinHandle;
 use uuid::Uuid;
+
+/// URLs that never go through DNS and must not be policy-gated.
+fn skip_fetch_policy(url: &str) -> bool {
+    url == "about:blank"
+        || url.starts_with("about:")
+        || url.starts_with("data:")
+        || url.starts_with("blob:")
+        || url.starts_with("chrome:")
+        || url.starts_with("chrome-extension:")
+}
+
+/// Pause Document navigations until policy allows them, then continue or fail.
+fn attach_fetch_guard(page: Page, policy: Arc<PolicyGuard>) -> JoinHandle<()> {
+    tokio::spawn(async move {
+        let mut paused = match page.event_listener::<EventRequestPaused>().await {
+            Ok(stream) => stream,
+            Err(err) => {
+                tracing::error!("Fetch.requestPaused listener failed: {err}");
+                return;
+            }
+        };
+
+        while let Some(event) = paused.next().await {
+            // Response-stage pauses (including redirect responses): always continue.
+            // The follow-up Document request is checked at the request stage.
+            if event.response_status_code.is_some() || event.response_error_reason.is_some() {
+                if let Err(err) = page
+                    .execute(ContinueRequestParams::new(event.request_id.clone()))
+                    .await
+                {
+                    tracing::warn!("Fetch.continueRequest (response) failed: {err}");
+                }
+                continue;
+            }
+
+            let url = event.request.url.as_str();
+            let is_document = event.resource_type == ResourceType::Document;
+            let allow = if !is_document || skip_fetch_policy(url) {
+                true
+            } else {
+                match policy.check_navigation_resolved(url).await {
+                    Ok(_) => true,
+                    Err(err) => {
+                        tracing::info!("Fetch blocked Document navigation to {url}: {err}");
+                        false
+                    }
+                }
+            };
+
+            let result = if allow {
+                page.execute(ContinueRequestParams::new(event.request_id.clone()))
+                    .await
+                    .map(|_| ())
+            } else {
+                page.execute(FailRequestParams::new(
+                    event.request_id.clone(),
+                    ErrorReason::BlockedByClient,
+                ))
+                .await
+                .map(|_| ())
+            };
+
+            if let Err(err) = result {
+                tracing::warn!("Fetch continue/fail for {url} failed: {err}");
+            }
+        }
+    })
+}
 
 /// Strip leading dashes. chromiumoxide renders every switch as `--{key}`.
 fn chrome_switch(raw: &str) -> String {
@@ -73,6 +148,16 @@ struct PageHandle {
     url: String,
     title: String,
     nodes: HashMap<String, A11yElement>,
+    /// Aborts when the tab closes so Fetch listeners do not leak.
+    fetch_guard: Option<JoinHandle<()>>,
+}
+
+impl Drop for PageHandle {
+    fn drop(&mut self) {
+        if let Some(guard) = self.fetch_guard.take() {
+            guard.abort();
+        }
+    }
 }
 
 /// Simplified accessibility element for ref tracking.
@@ -90,7 +175,7 @@ pub struct CdpBackend {
     shutdown_tx: Option<oneshot::Sender<()>>,
     pages: Mutex<HashMap<String, PageHandle>>,
     navigation_timeout_ms: u64,
-    policy: Arc<crate::policy::PolicyGuard>,
+    policy: Arc<PolicyGuard>,
 }
 
 impl CdpBackend {
@@ -99,16 +184,22 @@ impl CdpBackend {
     /// If `config.connect_url` is set, connects to an existing CDP endpoint
     /// (e.g. Lightpanda at `http://127.0.0.1:9222`).
     /// Otherwise launches a new Chrome/Chromium instance.
-    pub async fn new(config: CdpConfig, policy: Arc<crate::policy::PolicyGuard>) -> Result<Self> {
+    pub async fn new(config: CdpConfig, policy: Arc<PolicyGuard>) -> Result<Self> {
         let (browser, mut handler) = if let Some(ref url) = config.connect_url {
             // Connect to existing CDP endpoint (Lightpanda, remote Chrome, etc.)
             tracing::info!("connecting to existing CDP endpoint: {url}");
-            Browser::connect(url).await.map_err(|e| {
-                KovaxError::Backend(format!("failed to connect to CDP at {url}: {e}"))
-            })?
+            let handler_config = HandlerConfig {
+                request_intercept: true,
+                ..HandlerConfig::default()
+            };
+            Browser::connect_with_config(url, handler_config)
+                .await
+                .map_err(|e| {
+                    KovaxError::Backend(format!("failed to connect to CDP at {url}: {e}"))
+                })?
         } else {
             // Launch a new Chrome/Chromium instance
-            let mut builder = BrowserConfig::builder();
+            let mut builder = BrowserConfig::builder().enable_request_intercept();
 
             if let Some(ref path) = config.chrome_path {
                 builder = builder.chrome_executable(path.as_str());
@@ -529,6 +620,7 @@ impl BrowserBackend for CdpBackend {
             .await
             .map_err(|e| KovaxError::Backend(format!("failed to create page: {e}")))?;
 
+        let fetch_guard = attach_fetch_guard(page.clone(), self.policy.clone());
         let id = Uuid::new_v4().to_string();
         let title = Self::get_title(&page).await;
         let nodes = Self::build_a11y_elements(&page).await;
@@ -541,6 +633,7 @@ impl BrowserBackend for CdpBackend {
                 url: initial_url.to_string(),
                 title: title.clone(),
                 nodes,
+                fetch_guard: Some(fetch_guard),
             },
         );
 
@@ -554,8 +647,11 @@ impl BrowserBackend for CdpBackend {
 
     async fn close_tab(&self, tab_id: &str) -> Result<()> {
         let mut pages = self.pages.lock().await;
-        if pages.remove(tab_id).is_none() {
+        let Some(mut handle) = pages.remove(tab_id) else {
             return Err(KovaxError::TabNotFound(tab_id.into()));
+        };
+        if let Some(guard) = handle.fetch_guard.take() {
+            guard.abort();
         }
         Ok(())
     }
@@ -766,6 +862,7 @@ impl BrowserBackend for CdpBackend {
             .await
             .map_err(|e| KovaxError::Backend(format!("failed to create page in context: {e}")))?;
 
+        let fetch_guard = attach_fetch_guard(page.clone(), self.policy.clone());
         let id = Uuid::new_v4().to_string();
         let title = Self::get_title(&page).await;
         let nodes = Self::build_a11y_elements(&page).await;
@@ -778,6 +875,7 @@ impl BrowserBackend for CdpBackend {
                 url: initial_url.to_string(),
                 title: title.clone(),
                 nodes,
+                fetch_guard: Some(fetch_guard),
             },
         );
 

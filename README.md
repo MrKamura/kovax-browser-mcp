@@ -199,7 +199,7 @@ Token counts versus raw HTML and a screenshot workflow are in the table below. R
 
 **Known limitations:**
 - DNS rebinding is not prevented. Chrome resolves the hostname again on every navigation, including the first `goto`.
-- Pre-request interception (`Fetch.enable`) is not implemented. A redirect or a click can reach a private host before the policy check runs.
+- Document navigations (including redirects and link clicks) are checked with CDP `Fetch.enable` before the request is sent. Scripts, images, and other non-Document subresources are not Fetch-gated.
 - Content blocking applies to the `goto` URL only, not to subresources.
 
 See [`docs/COMPARISON.md`](docs/COMPARISON.md) for the detailed comparison.

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- CDP `Fetch.enable` pre-request checks for Document navigations (goto redirects and link clicks). Denied URLs fail before Chrome sends the request. Post-navigation policy check remains as a second line of defense.
+
 ### Removed
 
 - Firefox backend and the `thirtyfour` dependency. `KOVAX_BACKEND=firefox` still exits at startup.

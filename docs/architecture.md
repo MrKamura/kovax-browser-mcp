@@ -92,7 +92,8 @@ Stub (tests) → CDP (Chrome today) → Servo (later)
 5. ~~Proxy support~~ ✅ HTTP and SOCKS5 (`KOVAX_PROXY` / `[backend.cdp] proxy`)
 6. ~~Content blocking~~ ✅ shipped, off until configured (`[content_block]`)
 7. ~~Rate limiting and cookie persistence~~ ✅ shipped, off until configured
-8. Servo embed experiment
-9. Pre-request blocking (`Fetch.enable`) for redirects and clicks
-10. RBAC — not started
-11. Network summary tools — not started
+8. ~~Pre-request blocking (`Fetch.enable`) for Document navigations~~ ✅ redirects and link clicks checked before send; non-Document subresources not gated
+9. Servo embed experiment
+10. Fetch-gate non-Document subresources (scripts, images, XHR)
+11. RBAC — not started
+12. Network summary tools — not started

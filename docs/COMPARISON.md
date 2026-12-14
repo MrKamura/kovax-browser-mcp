@@ -65,12 +65,12 @@ Specific memory figures require measured benchmarks against each competitor and 
 - Navigation is rejected when the host is private, loopback, or link-local (including IPv6 ULA/link-local/mapped), or when DNS fails or returns such an address.
 - Chrome sessions each get a browser context and cannot touch another session's tabs.
 - Custom extractors run only if `evaluate_js` is enabled.
-- Redirects and script-driven navigations are checked after the request; blocking them before it is planned via CDP Fetch interception.
+- Document navigations (including redirects and link clicks) are checked with CDP `Fetch.enable` before the request is sent. Non-Document subresources are not Fetch-gated.
 - Audit, rate limits, content blocking, host allowlists, and cookie persistence are in the binary and off until configured.
 
 **Known limitations:**
 - DNS rebinding is not prevented: Chrome resolves the hostname on every navigation (including the first `goto`), not only after a redirect. An attacker controlling DNS can return a different address on each lookup.
-- Pre-request redirect interception (CDP `Fetch.enable`) is planned but not yet implemented. Redirects are currently checked post-hoc.
+- Non-Document subresources (scripts, images, XHR) are not Fetch-gated. DNS rebinding is not prevented.
 - Content blocking applies to the `goto` URL only, not to images, scripts, or other subresources.
 
 ### 4. Performance
@@ -131,4 +131,4 @@ Token efficiency is reproducible via `python benchmarks/token_benchmark.py`. Mem
 - HTTP transport with bearer token auth and health probes
 - Single 15 MB binary with zero runtime dependencies
 
-**Not yet available:** pre-request redirect interception, measured competitor benchmarks.
+**Not yet available:** measured competitor benchmarks. Document navigations are Fetch-gated; subresource Fetch gating is not.
