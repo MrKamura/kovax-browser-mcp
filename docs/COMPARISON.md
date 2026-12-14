@@ -9,7 +9,7 @@ Positioning of Kovax MCP against alternative solutions for browser automation wi
 | **Type** | MCP server | Python library | Cloud API | MCP server |
 | **Tokens** | ✅ 5-12x fewer | ❌ Screenshots | ⚠️ Depends | ❌ Screenshots |
 | **Memory** | ✅ Lower (see note) | ❌ High | N/A (cloud) | ❌ High |
-| **Security** | ✅ 5 default + 5 opt-in | ❌ None | ⚠️ Basic | ❌ None |
+| **Security** | ✅ Policy defaults + opt-in | ❌ None | ⚠️ Basic | ❌ None |
 | **Speed** | See note | ❌ Slower | ⚠️ Network | ❌ Slower |
 | **Size** | ✅ Single binary (Servo embed) | ❌ Python deps | N/A | ❌ Node.js deps |
 | **MCP native** | ✅ Yes | ❌ No | ❌ No | ✅ Yes |
@@ -65,13 +65,14 @@ Specific memory figures require measured benchmarks against each competitor and 
 - Navigation is rejected when the host is private, loopback, or link-local (including IPv6 ULA/link-local/mapped), or when DNS fails or returns such an address.
 - Single-agent: one process shares one cookie jar (no multi-session isolation).
 - Custom extractors run only if `evaluate_js` is enabled.
-- Final URL is re-checked after load (not CDP `Fetch.enable`).
+- Final URL is re-checked after load (post-load / `NavigationRequest`, not CDP `Fetch.enable`).
 - Audit, rate limits, content blocking, host allowlists, and cookie persistence are in the binary and off until configured.
 
 **Known limitations:**
 - DNS rebinding is not prevented.
-- Subresources (scripts, images, XHR) are not Fetch-gated.
+- Subresources (scripts, images, XHR) are not request-gated.
 - Content blocking applies to the `goto` URL only, not to images, scripts, or other subresources.
+- Supported build target is Linux x86_64 (Servo).
 
 ### 4. Performance
 
@@ -86,7 +87,7 @@ Performance comparisons require measured benchmarks under identical conditions a
 | Binary size | Servo embed (large) | ~50 MB | N/A | ~100 MB |
 | Self-hosted | ✅ | ✅ | ❌ | ✅ |
 | Offline | ✅ | ✅ | ❌ | ✅ |
-| Docker | ✅ | ✅ | ❌ | ✅ |
+| Docker | ✅ (Linux) | ✅ | ❌ | ✅ |
 | HTTP auth | ✅ Bearer token | N/A | N/A | N/A |
 | Health probes | ✅ /health /ready | N/A | N/A | N/A |
 
@@ -106,7 +107,7 @@ Performance comparisons require measured benchmarks under identical conditions a
 
 1. **AI agents** — that need cheap observations (a11y tree instead of screenshots)
 2. **Privacy-sensitive** — that need self-hosted without cloud
-3. **MCP-first** — that need a native MCP server
+3. **MCP-first** — that need a native MCP server on Linux
 
 ### When to choose alternatives?
 
@@ -114,7 +115,7 @@ Performance comparisons require measured benchmarks under identical conditions a
 
 **Firecrawl:** Need a cloud scraping API, privacy is not important.
 
-**Playwright MCP:** Need testing (not agent browsing), already using Playwright.
+**Playwright MCP:** Need testing (not agent browsing), already using Playwright, or need multi-context isolation.
 
 ## Benchmarks
 
@@ -127,8 +128,8 @@ Token efficiency is reproducible via `python benchmarks/token_benchmark.py`. Mem
 **Kovax MCP** provides:
 - Token-efficient observations (a11y tree + markdown vs screenshots)
 - Navigation rejection for private/loopback/link-local hosts with DNS validation
-- Chrome session isolation via browser contexts
+- Servo embed on Linux (single-agent; one process / one cookie jar)
 - HTTP transport with bearer token auth and health probes
-- Single 15 MB binary with zero runtime dependencies
+- Opt-in audit, rate limits, content blocking, and one-profile cookie persistence
 
-**Not yet available:** measured competitor benchmarks. Document navigations are Fetch-gated; subresource Fetch gating is not.
+**Not promised:** multi-session cookie isolation, Windows/macOS Servo builds, competitor latency/memory multipliers without measured benchmarks, or Fetch-style gating of every subresource.

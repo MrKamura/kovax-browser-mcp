@@ -292,7 +292,7 @@
         </p>
         <img class="cover" src="cover.jpg" width="1584" height="672" alt="Kovax MCP: agent, transport, policy, Servo single-agent" data-i18n="cover_alt" data-i18n-attr="alt">
         <div class="actions">
-          <a class="btn btn-primary" href="https://github.com/MrKamura/kovax-mcp/releases" data-i18n="btn_download">Download</a>
+          <a class="btn btn-primary" href="https://github.com/MrKamura/kovax-mcp/blob/master/docs/build-from-source.md" data-i18n="btn_download">Build on Linux</a>
           <a class="btn btn-ghost" href="#start" data-i18n="btn_run">Run it locally</a>
           <a class="btn btn-ghost" href="https://github.com/MrKamura/kovax-mcp/blob/master/docs/COMPARISON.md" data-i18n="btn_compare">Read the comparison</a>
         </div>
@@ -443,8 +443,8 @@
           </div>
         </div>
         <ul class="limits">
-          <li data-i18n="lim_1" data-i18n-html="1">Final URL is re-checked after load (not CDP <span class="mono">Fetch.enable</span>). Scripts, images, and other subresources are not gated. A denied final URL is still sent to <span class="mono">about:blank</span>.</li>
-          <li data-i18n="lim_2">DNS rebinding is not prevented.</li>
+          <li data-i18n="lim_1" data-i18n-html="1">Final URL is re-checked after load. Scripts, images, and other subresources are not gated. A denied final URL is still sent to <span class="mono">about:blank</span>.</li>
+          <li data-i18n="lim_2">DNS rebinding is not prevented. Supported build is Linux x86_64 (Servo).</li>
           <li data-i18n="lim_3" data-i18n-html="1">Content blocking looks at the <span class="mono">goto</span> URL, not at images and scripts on the page.</li>
         </ul>
       </div>
@@ -504,7 +504,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         <p class="sub" style="margin-top: 18px;" data-i18n="start_note" data-i18n-html="1">
           <span class="mono">GET /health</span> means the process is up.
           <span class="mono">GET /ready</span> returns 503 when the Servo backend is unhealthy.
-          Chrome/CDP and multi-session tools are removed; backend is Servo (or stub for tests).
+          Backend is Servo (or stub for tests). Multi-session tools are removed.
         </p>
       </div>
     </section>
@@ -644,7 +644,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         hero_title: "Браузер, который агенту по карману.",
         hero_lede: "Kovax — локальный MCP-сервер. Агент получает дерево доступности и стабильные ref. В бенчмарке токенов это дерево примерно в <strong>12 раз</strong> короче сценария из трёх скриншотов. Политика проверяет переход. Один бинарник на Rust встраивает Servo — один процесс, одна банка cookie.",
         cover_alt: "Kovax MCP: агент, транспорт, политика, Servo single-agent",
-        btn_download: "Скачать",
+        btn_download: "Сборка на Linux",
         btn_run: "Запустить локально",
         btn_compare: "Читать сравнение",
         fact1_title: "Наблюдение в 12 раз короче",
@@ -698,8 +698,8 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         sec_off_3: "<strong>Лимиты</strong> для этого процесса.",
         sec_off_4: "<strong>Блокировка контента</strong> для доменов рекламы и трекеров.",
         sec_off_5: "<strong>Файлы cookie</strong>, чтобы один профиль снова вошёл после перезапуска.",
-        lim_1: "Конечный URL проверяется после загрузки (не CDP <span class=\"mono\">Fetch.enable</span>). Скрипты, картинки и прочие ресурсы не перехватываются. Если конечный адрес запрещён, вкладка всё равно уходит на <span class=\"mono\">about:blank</span>.",
-        lim_2: "DNS rebinding не закрыт.",
+        lim_1: "Конечный URL проверяется после загрузки. Скрипты, картинки и прочие ресурсы не перехватываются. Если конечный адрес запрещён, вкладка всё равно уходит на <span class=\"mono\">about:blank</span>.",
+        lim_2: "DNS rebinding не закрыт. Поддерживаемая сборка — Linux x86_64 (Servo).",
         lim_3: "Блокировка контента смотрит на URL в <span class=\"mono\">goto</span>, не на картинки и скрипты страницы.",
         tools_title: "Инструменты",
         tools_sub: "Хост видит обычный список MCP. Cursor, Zed и Claude Desktop запускают бинарник. Отдельный SDK для этого не нужен.",
@@ -720,7 +720,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         start_sub: "Сборка на Linux x86_64 (Servo). Укажите MCP-клиенту путь к <span class=\"mono\">target/release/kovax-mcp</span>.",
         start_stdio: "Локальный хост, stdio",
         start_http: "HTTP. Публичный адрес требует токен.",
-        start_note: "<span class=\"mono\">GET /health</span> значит, что процесс жив. <span class=\"mono\">GET /ready</span> возвращает 503, когда бэкенд Servo нездоров. Chrome/CDP и multi-session инструменты удалены; бэкенд — Servo (или stub для тестов).",
+        start_note: "<span class=\"mono\">GET /health</span> значит, что процесс жив. <span class=\"mono\">GET /ready</span> возвращает 503, когда бэкенд Servo нездоров. Бэкенд — Servo (или stub для тестов). Multi-session инструменты удалены.",
         cmp_title: "Где это стоит",
         cmp_sub: "Цифры токенов выше из <span class=\"mono\">python benchmarks/token_benchmark.py</span>. Они сравнивают форматы одной синтетической страницы. Кратности памяти и скорости против этих продуктов здесь не приводятся.",
         cmp_shape: "Форма",

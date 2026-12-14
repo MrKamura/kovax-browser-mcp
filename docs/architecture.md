@@ -52,9 +52,9 @@ There are **no** `session_new` / `session_list` / `session_close` tools.
 | **Servo** | `KOVAX_BACKEND=servo` (default) | Embedded engine. One process-wide cookie jar. |
 | **Stub** | `KOVAX_BACKEND=stub` | In-memory fake for tests |
 
-Chrome/CDP and Firefox are removed.
+Chrome/CDP and Firefox are removed. Details: [`servo-implementation.md`](servo-implementation.md).
 
-Redirect policy is post-load (and optional `NavigationRequest` pass-through). This is **not** CDP `Fetch.enable`.
+Redirect policy is post-load (and optional `NavigationRequest` pass-through).
 
 ## Design rules
 
@@ -69,5 +69,5 @@ Redirect policy is post-load (and optional `NavigationRequest` pass-through). Th
 2. ~~CDP Chrome~~ — removed in favor of Servo
 3. ~~HTTP transport~~
 4. ~~Audit / rate limit / content block / cookies~~
-5. Servo single-agent embed (current)
+5. ~~Servo single-agent embed~~ (current)
 6. Upstream Servo session jars (optional future) if multi-agent returns

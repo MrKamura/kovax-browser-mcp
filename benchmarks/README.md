@@ -8,7 +8,7 @@ Benchmarks backing the **"10x fewer tokens"** claim on the [landing page](../doc
 # Python benchmark (no build required)
 python benchmarks/token_benchmark.py
 
-# Rust benchmark (requires working MSVC toolchain + Windows SDK)
+# Rust benchmark (Linux Servo toolchain; stub-friendly unit path)
 cargo test --test token_benchmark -- --nocapture
 ```
 

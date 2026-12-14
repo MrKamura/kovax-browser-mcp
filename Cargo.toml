@@ -2,7 +2,7 @@
 name = "kovax-mcp"
 version = "1.0.0"
 edition = "2021"
-description = "Agent-native browser runtime exposed over MCP"
+description = "Agent-native Servo browser runtime (single-agent) exposed over MCP"
 license = "MIT"
 authors = ["Kovax"]
 readme = "README.md"

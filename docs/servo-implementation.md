@@ -1,6 +1,6 @@
 # Servo backend
 
-Kovax embeds Servo as the only production browser backend. One process owns one cookie jar (single-agent).
+Kovax embeds Servo as the only production browser backend. One process owns one cookie jar (single-agent). Module: [`src/browser/servo.rs`](../src/browser/servo.rs).
 
 ## Shape
 
@@ -8,8 +8,8 @@ Kovax embeds Servo as the only production browser backend. One process owns one 
 - `SoftwareRenderingContext`, `ServoBuilder`, `WebViewBuilder`, `WebViewDelegate`.
 - Paint on `notify_new_frame_ready`; navigate via `load`; JS via `evaluate_javascript`.
 - Policy runs before navigate and again on the final URL after load.
-- There is no CDP `Fetch.enable`. Redirects are checked post-load / via `NavigationRequest` when the URL is known before commit.
-- No `create_browser_context` — isolation is not promised.
+- Redirects are checked post-load / via `NavigationRequest` when the URL is known before commit (no Fetch-style pre-request gate).
+- No browser-context API — isolation is not promised.
 
 ## Observations and actions
 

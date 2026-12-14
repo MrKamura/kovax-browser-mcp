@@ -1,5 +1,7 @@
 # Deployment
 
+Supported runtime: **Linux x86_64** with embedded Servo (single-agent). See [`build-from-source.md`](build-from-source.md).
+
 ## Local MCP (stdio)
 
 Build on Linux, then:
@@ -14,6 +16,8 @@ Build on Linux, then:
 }
 ```
 
+One process = one cookie jar. There are no multi-session tools.
+
 ## HTTP
 
 ```bash
@@ -27,9 +31,16 @@ KOVAX_TRANSPORT=http KOVAX_BIND=0.0.0.0 KOVAX_HTTP_TOKEN=$(openssl rand -hex 32)
 - `GET /health` — process up
 - `GET /ready` — Servo backend healthy
 
+Still one agent / one browser per process.
+
 ## Docker
 
-Build the image on Linux (Servo deps). `docker-compose.yml` still expects `KOVAX_HTTP_TOKEN`.
+Build the image on Linux (Servo system deps). Default backend is `servo`. `docker-compose.yml` requires `KOVAX_HTTP_TOKEN` because the container binds `0.0.0.0`.
+
+```bash
+token=$(openssl rand -hex 32)
+KOVAX_HTTP_TOKEN=$token docker compose up --build
+```
 
 ## Environment variables
 
@@ -45,6 +56,8 @@ Build the image on Linux (Servo deps). `docker-compose.yml` still expects `KOVAX
 | `KOVAX_COOKIE_PROFILE` | — | Single-agent cookie profile label |
 | `KOVAX_AUDIT_LOG` | — | Audit log path |
 | `RUST_LOG` | `info` | Log level |
+
+Removed env vars from the Chrome era: `KOVAX_CDP_URL`, `KOVAX_PROXY`, `KOVAX_HEADLESS`.
 
 ## Configuration file
 

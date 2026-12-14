@@ -149,10 +149,11 @@ Token counts versus raw HTML and a screenshot workflow are in the table below. R
 **Known limitations:**
 - Single-agent: one process shares one cookie jar (no multi-session isolation).
 - DNS rebinding is not prevented.
-- Redirects are checked after load (not CDP `Fetch.enable`). Scripts/images/XHR are not gated.
+- Redirects are checked after load (post-load / `NavigationRequest`). Scripts/images/XHR are not gated.
 - Content blocking applies to the `goto` URL only, not to subresources.
+- Supported build target is Linux x86_64 (Servo).
 
-See [`docs/COMPARISON.md`](docs/COMPARISON.md) for the detailed comparison.
+Docs: [`architecture`](docs/architecture.md) · [`servo`](docs/servo-implementation.md) · [`build`](docs/build-from-source.md) · [`deploy`](docs/deployment.md) · [`comparison`](docs/COMPARISON.md).
 
 ## How big an observation is
 
@@ -251,11 +252,11 @@ profile = "default"   # single-agent profile label
 
 ## Configuration
 
-The release binary already embeds the same defaults as [`config/default.toml`](config/default.toml). You do not need that file next to the `.exe` for a normal install. Change settings in one of two ways.
+The binary embeds the same defaults as [`config/default.toml`](config/default.toml). Change settings in one of two ways.
 
 ### Environment variables in the MCP client
 
-For headless mode, proxy, audit path, cookie dir, and most other switches, put them in the client's `env` block. They override both the built-in defaults and any config file.
+For audit path, cookie dir/profile, transport, and most other switches, put them in the client's `env` block. They override both the built-in defaults and any config file.
 
 ```json
 {
@@ -277,19 +278,20 @@ The full list is in [Environment variables](#environment-variables).
 
 ### Your own TOML file
 
-Use a file when you need host allowlists, rate limits, content blocking, or custom extractors. Download the sample from the repo, edit it, and point `KOVAX_CONFIG` at the absolute path:
+Use a file when you need host allowlists, rate limits, content blocking, or custom extractors. Copy the sample from the repo, edit it, and point `KOVAX_CONFIG` at the absolute path:
 
-```powershell
-curl.exe -fsSL -o C:\Tools\kovax.toml https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/config/default.toml
+```bash
+curl -fsSL -o /etc/kovax/kovax.toml \
+  https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/config/default.toml
 ```
 
 ```json
 {
   "mcpServers": {
     "kovax": {
-      "command": "C:/Tools/kovax-mcp.exe",
+      "command": "/home/YOU/path/to/kovax-mcp/target/release/kovax-mcp",
       "env": {
-        "KOVAX_CONFIG": "C:/Tools/kovax.toml"
+        "KOVAX_CONFIG": "/etc/kovax/kovax.toml"
       }
     }
   }
@@ -302,7 +304,7 @@ Load order at startup:
 2. otherwise `config/default.toml` relative to the process working directory
 3. otherwise the built-in defaults
 
-Cursor usually does not start the process in this repository, so without `KOVAX_CONFIG` the binary will not see `config/default.toml` from GitHub and will use the built-ins. Restart the MCP client after changing `env` or the TOML file.
+Cursor usually does not start the process in this repository, so without `KOVAX_CONFIG` the binary will not see `config/default.toml` from the checkout and will use the built-ins. Restart the MCP client after changing `env` or the TOML file.
 
 ## Policy defaults
 
@@ -320,7 +322,7 @@ Host allowlists, audit, rate limits, content blocking, and cookie persistence st
 
 ## Architecture
 
-See [`docs/architecture.md`](docs/architecture.md) and [`docs/deployment.md`](docs/deployment.md).
+See [`docs/architecture.md`](docs/architecture.md), [`docs/deployment.md`](docs/deployment.md), and [`docs/servo-implementation.md`](docs/servo-implementation.md).
 
 ```
 Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► BrowserBackend
@@ -331,11 +333,11 @@ Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► BrowserBacken
             CookieStore
 ```
 
-Servo is the default embed. Stub is the test fake. Chrome/CDP is removed.
+Servo is the default embed. Stub is the test fake.
 
 ## Try it before you install
 
-The server is listed on [Glama](https://glama.ai/mcp/servers/MrKamura/kovax-mcp). You can browse its tools and quality score there, and test it in the [MCP Inspector](https://glama.ai/mcp/inspector) before you download the binary.
+The server is listed on [Glama](https://glama.ai/mcp/servers/MrKamura/kovax-mcp). You can browse its tools and quality score there. For the current Servo path, build from source on Linux rather than relying on older Chrome-era release assets.
 
 ## License
 

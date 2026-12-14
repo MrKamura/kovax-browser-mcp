@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "kovax-sdk"
 version = "0.1.0"
-description = "Python SDK for Kovax MCP browser runtime"
+description = "Python SDK for Kovax MCP (Servo single-agent browser runtime)"
 license = "MIT"
 requires-python = ">=3.10"
 dependencies = ["mcp>=1.0.0"]

@@ -1,6 +1,6 @@
 # Build from source
 
-Supported target: **Linux x86_64** with Servo. Windows/macOS Chrome-era binaries are not the build path for this line of development.
+Supported target: **Linux x86_64** with embedded Servo (single-agent). Windows/macOS are unsupported for this path (no Chrome fallback).
 
 ## Requirements
 
