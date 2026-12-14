@@ -44,46 +44,81 @@ The version in the filename matches the release tag. Each binary has a `.sha256`
 
 ## Quick start
 
-Download the file for your machine from the table above. Chrome or Chromium has to be installed. The release file is the server: there is no compile step.
+The release file is an MCP server. You do not open it like a normal app. An MCP client (Cursor, Claude Desktop, or Zed) starts it and talks to it over stdio. There is no compile step.
+
+### 1. Install Chrome or Chromium
+
+The default backend drives a real browser. Without Chrome or Chromium the server will not browse pages.
+
+### 2. Download the binary
+
+Put the file somewhere permanent and use its full path in the next step. Each release also has a `.sha256` next to the binary.
 
 **Windows**
 
 ```powershell
-curl.exe -fsSL -o kovax-mcp.exe https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-windows-x86_64.exe
+mkdir C:\Tools -Force
+curl.exe -fsSL -o C:\Tools\kovax-mcp.exe https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-windows-x86_64.exe
 ```
 
 **Linux**
 
 ```bash
-curl -fsSL -o kovax-mcp https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-linux-x86_64
-chmod +x kovax-mcp
+mkdir -p ~/bin
+curl -fsSL -o ~/bin/kovax-mcp https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-linux-x86_64
+chmod +x ~/bin/kovax-mcp
 ```
 
 **macOS (Apple Silicon)**
 
 ```bash
-curl -fsSL -o kovax-mcp https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-macos-aarch64
-chmod +x kovax-mcp
+mkdir -p ~/bin
+curl -fsSL -o ~/bin/kovax-mcp https://github.com/MrKamura/kovax-mcp/releases/download/v1.0.1/kovax-mcp-1.0.1-macos-aarch64
+chmod +x ~/bin/kovax-mcp
 ```
 
-Each file has a `.sha256` next to it on the same release. The `command` in the client config below is the full path of the file you downloaded.
+### 3. Point the MCP client at that file
+
+Replace the path with the full path from step 2. Then restart the client. It will spawn `kovax-mcp` itself. Tools such as `goto`, `snapshot`, `click`, and `fill` appear in the agent chat. You do not need to start the binary in a terminal for normal use.
+
+**Cursor / Claude Desktop** — project `.cursor/mcp.json`, or the client's MCP settings:
+
+```json
+{
+  "mcpServers": {
+    "kovax": {
+      "command": "C:/Tools/kovax-mcp.exe"
+    }
+  }
+}
+```
+
+On Linux or macOS use `"command": "/home/YOU/bin/kovax-mcp"` (your real home path).
+
+**Zed** — `%APPDATA%\zed\settings.json` (Windows) or `~/.config/zed/settings.json` (Linux/macOS):
+
+```json
+{
+  "context_servers": {
+    "kovax": {
+      "command": "C:/Tools/kovax-mcp.exe",
+      "env": {
+        "RUST_LOG": "info"
+      }
+    }
+  }
+}
+```
+
+See `examples/zed-settings.json` for a complete example.
+
+To show the Chrome window while the agent works, add `"env": { "KOVAX_HEADLESS": "false" }` next to `command`.
 
 To build from source instead, see [`docs/build-from-source.md`](docs/build-from-source.md).
 
-### Docker
-
-```bash
-docker build -t kovax-mcp .
-# The image binds 0.0.0.0 and refuses to start without a token.
-token=$(openssl rand -hex 32)
-docker run -p 3000:3000 -e KOVAX_HTTP_TOKEN=$token kovax-mcp
-```
-
 ## Backend selection
 
-By default Kovax uses the **CDP** backend (real Chromium via Chrome DevTools Protocol).
-
-**Requirements:** Chrome or Chromium must be installed on the system.
+By default Kovax uses the **CDP** backend (real Chromium via Chrome DevTools Protocol). Chrome or Chromium must be installed.
 
 To use the stub backend (for testing without a real browser):
 
@@ -101,38 +136,14 @@ KOVAX_HEADLESS=false kovax-mcp
 
 Useful for debugging agent interactions, demos, and watching what the agent does.
 
-## MCP client config
+## Docker
 
-### Zed
-
-Add to `%APPDATA%\zed\settings.json` (Windows) or `~/.config/zed/settings.json` (Linux/macOS):
-
-```json
-{
-  "context_servers": {
-    "kovax": {
-      "command": "C:/path/kovax-mcp.exe",
-      "env": {
-        "RUST_LOG": "info"
-      }
-    }
-  }
-}
+```bash
+docker build -t kovax-mcp .
+# The image binds 0.0.0.0 and refuses to start without a token.
+token=$(openssl rand -hex 32)
+docker run -p 3000:3000 -e KOVAX_HTTP_TOKEN=$token kovax-mcp
 ```
-
-### Cursor / Claude Desktop
-
-```json
-{
-  "mcpServers": {
-    "kovax": {
-      "command": "C:/path/kovax-mcp.exe"
-    }
-  }
-}
-```
-
-See `examples/zed-settings.json` for a complete example.
 
 ## HTTP transport
 
