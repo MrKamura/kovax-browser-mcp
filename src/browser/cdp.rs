@@ -188,8 +188,11 @@ impl CdpBackend {
         let (browser, mut handler) = if let Some(ref url) = config.connect_url {
             // Connect to existing CDP endpoint (Lightpanda, remote Chrome, etc.)
             tracing::info!("connecting to existing CDP endpoint: {url}");
+            // Disable chromiumoxide's default 800x600 Emulation viewport so the
+            // page fills the real browser window (same as Playwright viewport:null).
             let handler_config = HandlerConfig {
                 request_intercept: true,
+                viewport: None,
                 ..HandlerConfig::default()
             };
             Browser::connect_with_config(url, handler_config)
@@ -198,8 +201,13 @@ impl CdpBackend {
                     KovaxError::Backend(format!("failed to connect to CDP at {url}: {e}"))
                 })?
         } else {
-            // Launch a new Chrome/Chromium instance
-            let mut builder = BrowserConfig::builder().enable_request_intercept();
+            // Launch a new Chrome/Chromium instance.
+            // viewport(None) turns off the library default 800x600 device metrics
+            // override; otherwise headed Chrome shows the page in a corner box and
+            // re-applies 800x600 after every navigation/reload.
+            let mut builder = BrowserConfig::builder()
+                .enable_request_intercept()
+                .viewport(None);
 
             if let Some(ref path) = config.chrome_path {
                 builder = builder.chrome_executable(path.as_str());
@@ -207,7 +215,7 @@ impl CdpBackend {
 
             // Note: chromiumoxide defaults to headless. Call with_head() for headed mode.
             if !config.headless {
-                builder = builder.with_head();
+                builder = builder.with_head().window_size(1280, 900);
             }
 
             // chromiumoxide prefixes `--` itself. Config flags already include
