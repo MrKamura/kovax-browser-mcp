@@ -1,5 +1,7 @@
 # Kovax MCP
 
+[![M8ven Score](https://m8ven.ai/badge/mcp/mrkamura-kovax-mcp-84v8ad?v=02227eb3ade8463397289ae1d12d7b36)](https://m8ven.ai/mcp/mrkamura-kovax-mcp-84v8ad?s=readme)
+
 ![Kovax MCP 1.0 — agent, transport, policy, one Chrome](./docs-site/cover.jpg)
 
 **[mrkamura.github.io/kovax-mcp](https://mrkamura.github.io/kovax-mcp)** — Landing page & docs
