@@ -48,9 +48,7 @@ async fn main() -> Result<()> {
     let http_bind = config.resolve_bind();
     let http_token = config.resolve_http_token();
     let http_port = config.resolve_port();
-    if transport_kind == "http"
-        && !AppConfig::is_loopback_bind(&http_bind)
-        && http_token.is_none()
+    if transport_kind == "http" && !AppConfig::is_loopback_bind(&http_bind) && http_token.is_none()
     {
         anyhow::bail!(
             "refusing to bind to non-loopback address {http_bind} without KOVAX_HTTP_TOKEN. \
