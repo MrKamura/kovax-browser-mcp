@@ -110,6 +110,14 @@ jobs:
 
       - name: Run cookie isolation spike
         run: |
-          set -o pipefail
-          cargo run --example servo_cookie_spike --verbose 2>&1 | tee spike.log
+          # Servo may still SIGSEGV in rare teardown paths; RESULT line is the contract.
+          set +e
+          cargo run --example servo_cookie_spike --verbose >spike.log 2>&1
+          status=$?
+          set -e
+          cat spike.log
           grep -E 'servo_cookie_spike: RESULT=(LEAKED|ISOLATED)' spike.log
+          if grep -q 'servo_cookie_spike: RESULT=' spike.log; then
+            exit 0
+          fi
+          exit "$status"

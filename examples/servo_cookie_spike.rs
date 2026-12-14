@@ -1,13 +1,12 @@
-//! Phase 0 cookie isolation spike for the optional Servo backend.
+//! Cookie-jar spike for embedded Servo (shared jar / single-agent).
 //!
-//! Run (Linux/CI preferred):
-//!   cargo run --example servo_cookie_spike --features servo
+//! Run (Linux/CI):
+//!   cargo run --example servo_cookie_spike
 //!
 //! One Servo process, two WebViews on the same origin. Sets `document.cookie`
 //! in the first and reads it from the second. Prints whether the cookie leaked.
 //!
-//! There is no per-session user-context API in servo 0.1.0; this only measures
-//! whether separate WebViews already isolate cookies.
+//! There is no per-session user-context API in servo 0.1.x; LEAKED is expected.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -203,11 +202,12 @@ fn main() {
         );
     }
 
-    // Servo/SpiderMonkey often segfaults on Drop; the spike result is already printed.
-    // Leak the handles and exit so CI records RESULT=* without a teardown SIGSEGV.
+    // Servo/SpiderMonkey SIGSEGVs in C++ atexit even after process::exit.
+    // Leak handles and _exit so CI records RESULT=* without teardown crash.
     std::mem::forget(wv_a);
     std::mem::forget(wv_b);
     std::mem::forget(servo);
-    // LEAKED is the expected Phase 0 outcome for servo 0.1.0 (shared jar).
-    std::process::exit(0);
+    unsafe {
+        libc::_exit(0);
+    }
 }
