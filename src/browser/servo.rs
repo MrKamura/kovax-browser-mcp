@@ -17,7 +17,7 @@ use servo::{
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::{Arc, Condvar, Mutex as StdMutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex as StdMutex, OnceLock, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 use tokio::sync::{mpsc, oneshot};
@@ -28,6 +28,10 @@ const LOOP_BUDGET: Duration = Duration::from_secs(60);
 
 type ScreenshotSlot = Rc<RefCell<Option<std::result::Result<Vec<u8>, String>>>>;
 type JsEvalSlot = Rc<RefCell<Option<std::result::Result<JSValue, String>>>>;
+
+/// Servo global options can only be initialized once per process.
+static SERVO_TX: OnceLock<std::result::Result<mpsc::UnboundedSender<Cmd>, String>> =
+    OnceLock::new();
 
 #[derive(Default)]
 struct WakeFlag {
@@ -192,14 +196,22 @@ pub struct ServoBackend {
 
 impl ServoBackend {
     pub fn new(policy: Arc<PolicyGuard>) -> Result<Self> {
-        let (tx, rx) = mpsc::unbounded_channel::<Cmd>();
-        let wake = Arc::new(WakeFlag::default());
-        let wake_thread = wake.clone();
-
-        thread::Builder::new()
-            .name("kovax-servo".into())
-            .spawn(move || servo_thread(rx, wake_thread))
-            .map_err(|e| KovaxError::Backend(format!("failed to start Servo thread: {e}")))?;
+        let tx = SERVO_TX
+            .get_or_init(|| {
+                let (tx, rx) = mpsc::unbounded_channel::<Cmd>();
+                let wake = Arc::new(WakeFlag::default());
+                let wake_thread = wake.clone();
+                match thread::Builder::new()
+                    .name("kovax-servo".into())
+                    .spawn(move || servo_thread(rx, wake_thread))
+                {
+                    Ok(_) => Ok(tx),
+                    Err(e) => Err(format!("failed to start Servo thread: {e}")),
+                }
+            })
+            .as_ref()
+            .map_err(|e| KovaxError::Backend(e.clone()))?
+            .clone();
 
         Ok(Self { tx, policy })
     }
