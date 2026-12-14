@@ -62,4 +62,7 @@ jobs:
         run: cargo check --features servo --verbose
 
       - name: Run cookie isolation spike
-        run: cargo run --example servo_cookie_spike --features servo --verbose
+        run: |
+          set -o pipefail
+          cargo run --example servo_cookie_spike --features servo --verbose 2>&1 | tee spike.log
+          grep -E 'servo_cookie_spike: RESULT=(LEAKED|ISOLATED)' spike.log

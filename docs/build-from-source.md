@@ -45,7 +45,7 @@ CDP remains the default. Servo is an optional cargo feature only; it is not part
 cargo build --release --features servo
 ```
 
-Even with `--features servo`, `KOVAX_BACKEND=servo` refuses to start: `servo` 0.1.0 has no per-session cookie jar / user context API (`WebViewBuilder` cannot give each session its own jar; `SiteDataManager` is process-wide public/private only). Sessions would share cookies, which violates Kovax's isolation contract. There is no `BrowserBackend` for Servo until the crate exposes real isolation.
+Even with `--features servo`, `KOVAX_BACKEND=servo` refuses to start: `servo` 0.1.0 has no per-session cookie jar / user context API (`WebViewBuilder` cannot give each session its own jar; `SiteDataManager` is process-wide public/private only). The Ubuntu spike (`examples/servo_cookie_spike`) printed `RESULT=LEAKED` — a cookie set in one WebView was visible in the second. Sessions would share cookies, which violates Kovax's isolation contract. There is no `BrowserBackend` for Servo until the crate exposes real isolation.
 
 Default CI does not build `--features servo` on every push. There is a separate workflow [`.github/workflows/servo.yml`](../.github/workflows/servo.yml) (`workflow_dispatch`, and PRs that touch the Servo spike paths) that runs `cargo check --features servo` and `examples/servo_cookie_spike` on Ubuntu.
 

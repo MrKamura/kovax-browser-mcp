@@ -91,8 +91,9 @@ async fn main() -> Result<()> {
                 // Phase 0: servo 0.1.0 has no per-session cookie jar API.
                 // WebViewBuilder exposes no user context / temporary session;
                 // SiteDataManager only has process-wide public (+ private) jars.
-                // Separate WebViews still share that jar, so BrowserBackend is
-                // not implemented. Same isolation contract as firefox.
+                // Ubuntu spike (examples/servo_cookie_spike): RESULT=LEAKED —
+                // document.cookie set in WebView A was visible in WebView B.
+                // BrowserBackend is not implemented. Same contract as firefox.
                 anyhow::bail!(
                     "Servo backend is not available: session isolation requires a \
                      per-session cookie jar (browser context / user context), which \

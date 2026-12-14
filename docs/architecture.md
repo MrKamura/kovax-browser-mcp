@@ -93,7 +93,7 @@ Stub (tests) → CDP (Chrome today) → Servo (blocked: no session isolation in 
 6. ~~Content blocking~~ ✅ shipped, off until configured (`[content_block]`)
 7. ~~Rate limiting and cookie persistence~~ ✅ shipped, off until configured
 8. ~~Pre-request blocking (`Fetch.enable`) for Document navigations~~ ✅ redirects and link clicks checked before send; non-Document subresources not gated
-9. Servo embed experiment — stopped: crate 0.1.0 has no per-session cookie isolation API; backend refuses to start
+9. Servo embed experiment — stopped: Ubuntu spike (`examples/servo_cookie_spike`) printed `RESULT=LEAKED` (cookie set in WebView A visible in B); no per-session jar API; backend refuses to start
 10. Fetch-gate non-Document subresources (scripts, images, XHR)
 11. RBAC — not started
 12. Network summary tools — not started
