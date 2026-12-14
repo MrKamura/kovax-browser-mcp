@@ -36,6 +36,12 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 url = "2"
 futures = "0.3"
+# Optional: servo web engine. Only pulled in when --features servo is set.
+servo = { version = "0.1.0", optional = true }
+
+[features]
+# Experimental Servo backend. Not enabled by default; requires `--features servo`.
+servo = ["dep:servo"]
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

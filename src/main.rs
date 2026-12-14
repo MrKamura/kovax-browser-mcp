@@ -85,6 +85,26 @@ async fn main() -> Result<()> {
                  isolation contract. Use KOVAX_BACKEND=cdp or KOVAX_BACKEND=stub instead."
             );
         }
+        "servo" => {
+            #[cfg(feature = "servo")]
+            {
+                tracing::info!("using Servo backend (experimental)");
+                // TODO: Phase 1 — create ServoBackend and wire into KovaxServer.
+                // Blocked on Phase 0 cookie isolation spike.
+                anyhow::bail!(
+                    "Servo backend is experimental and not yet implemented. \
+                     Use KOVAX_BACKEND=cdp or KOVAX_BACKEND=stub instead."
+                );
+            }
+            #[cfg(not(feature = "servo"))]
+            {
+                anyhow::bail!(
+                    "Servo backend requires --features servo. \
+                     Rebuild with: cargo build --features servo. \
+                     Use KOVAX_BACKEND=cdp or KOVAX_BACKEND=stub instead."
+                );
+            }
+        }
         _ => {
             tracing::info!("using stub backend");
             KovaxServer::with_extractors(policy, extractor_defs)
