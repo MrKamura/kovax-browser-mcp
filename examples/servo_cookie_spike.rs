@@ -118,13 +118,14 @@ fn eval_string(servo: &Servo, wake: &WakeFlag, webview: &WebView, script: &str) 
 
     spin_until(servo, wake, deadline, || slot.borrow().is_some());
 
-    match slot.borrow_mut().take() {
+    let value = match slot.borrow_mut().take() {
         Some(Ok(JSValue::String(s))) => s,
         Some(Ok(JSValue::Undefined | JSValue::Null)) => String::new(),
         Some(Ok(other)) => format!("{other:?}"),
         Some(Err(e)) => format!("<js error: {e}>"),
         None => "<timeout waiting for JS>".into(),
-    }
+    };
+    value
 }
 
 fn main() {
