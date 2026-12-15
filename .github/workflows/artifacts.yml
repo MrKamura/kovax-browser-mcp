@@ -176,6 +176,9 @@ jobs:
 
   macos:
     name: macOS aarch64
+    # Skip while GitHub hosted macos-arm64 capacity is broken (jobs cancelled / never acquired).
+    # Re-enable by removing `if: false` when runners are available again.
+    if: false
     # macos-14 retired (Nov 2026); label mapped to macos-14-arm64-us-default
     runs-on: macos-15
     timeout-minutes: 180
