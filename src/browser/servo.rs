@@ -279,26 +279,30 @@ fn servo_thread_software(mut rx: mpsc::UnboundedReceiver<Cmd>, wake: Arc<WakeFla
         while let Ok(cmd) = rx.try_recv() {
             handle_cmd(
                 cmd,
-                &servo,
-                ctx.clone(),
-                &wake,
-                &mut tabs,
-                &mut order,
-                &mut active,
-                None,
+                &mut CmdLoop {
+                    servo: &servo,
+                    ctx: ctx.clone(),
+                    wake: &wake,
+                    tabs: &mut tabs,
+                    order: &mut order,
+                    active: &mut active,
+                    window_redraw: None,
+                },
             );
         }
 
         match rx.try_recv() {
             Ok(cmd) => handle_cmd(
                 cmd,
-                &servo,
-                ctx.clone(),
-                &wake,
-                &mut tabs,
-                &mut order,
-                &mut active,
-                None,
+                &mut CmdLoop {
+                    servo: &servo,
+                    ctx: ctx.clone(),
+                    wake: &wake,
+                    tabs: &mut tabs,
+                    order: &mut order,
+                    active: &mut active,
+                    window_redraw: None,
+                },
             ),
             Err(mpsc::error::TryRecvError::Empty) => {
                 servo.spin_event_loop();
@@ -349,13 +353,15 @@ impl WindowApp {
         while let Ok(cmd) = self.rx.try_recv() {
             handle_cmd(
                 cmd,
-                servo,
-                ctx.clone(),
-                &self.wake,
-                &mut self.tabs,
-                &mut self.order,
-                &mut self.active,
-                Some(self.needs_redraw.clone()),
+                &mut CmdLoop {
+                    servo,
+                    ctx: ctx.clone(),
+                    wake: &self.wake,
+                    tabs: &mut self.tabs,
+                    order: &mut self.order,
+                    active: &mut self.active,
+                    window_redraw: Some(self.needs_redraw.clone()),
+                },
             );
         }
         servo.spin_event_loop();
@@ -548,16 +554,24 @@ fn reject_cmd(cmd: Cmd, msg: &str) {
     }
 }
 
-fn handle_cmd(
-    cmd: Cmd,
-    servo: &Servo,
+struct CmdLoop<'a> {
+    servo: &'a Servo,
     ctx: Rc<dyn RenderingContext>,
-    wake: &WakeFlag,
-    tabs: &mut HashMap<String, TabState>,
-    order: &mut Vec<String>,
-    active: &mut Option<String>,
+    wake: &'a WakeFlag,
+    tabs: &'a mut HashMap<String, TabState>,
+    order: &'a mut Vec<String>,
+    active: &'a mut Option<String>,
     window_redraw: Option<Rc<Cell<bool>>>,
-) {
+}
+
+fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
+    let servo = state.servo;
+    let wake = state.wake;
+    let ctx = state.ctx.clone();
+    let window_redraw = state.window_redraw.clone();
+    let tabs = &mut *state.tabs;
+    let order = &mut *state.order;
+    let active = &mut *state.active;
     match cmd {
         Cmd::Shutdown { resp } => {
             tabs.clear();
