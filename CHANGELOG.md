@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-15
+
+### Fixed
+
+- Windowed mode: blank white window after navigate — paint during `notify_new_frame_ready`, `present()` after load (winit loop was nested in `wait_load`), and resize WebView to the OS window.
+
 ## [1.1.1] - 2026-12-15
 
 ### Fixed

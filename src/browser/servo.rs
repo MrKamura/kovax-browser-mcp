@@ -127,10 +127,12 @@ impl WebViewDelegate for TabDelegate {
     }
 
     fn notify_new_frame_ready(&self, webview: WebView) {
+        // Always paint into the RenderingContext. In windowed mode we also mark
+        // dirty so the winit loop can `present()` (event loop may be nested in
+        // wait_load and cannot process RedrawRequested until pump returns).
+        webview.paint();
         if let Some(flag) = &self.window_redraw {
             flag.set(true);
-        } else {
-            webview.paint();
         }
     }
 
@@ -313,6 +315,7 @@ fn servo_thread_software(mut rx: mpsc::UnboundedReceiver<Cmd>, wake: Arc<WakeFla
                     order: &mut order,
                     active: &mut active,
                     window_redraw: None,
+                    window_size: None,
                 },
             );
         }
@@ -328,6 +331,7 @@ fn servo_thread_software(mut rx: mpsc::UnboundedReceiver<Cmd>, wake: Arc<WakeFla
                     order: &mut order,
                     active: &mut active,
                     window_redraw: None,
+                    window_size: None,
                 },
             ),
             Err(mpsc::error::TryRecvError::Empty) => {
@@ -374,6 +378,30 @@ struct WindowApp {
 
 #[cfg(feature = "window")]
 impl WindowApp {
+    fn window_size(&self) -> Option<PhysicalSize<u32>> {
+        self.window.as_ref().map(|w| {
+            let s = w.inner_size();
+            PhysicalSize::new(s.width, s.height)
+        })
+    }
+
+    /// Paint (if needed) and swap the window backbuffer. Safe to call while the
+    /// winit loop is nested inside `wait_load` / `handle_cmd` via `pump`.
+    fn present_window(&mut self) {
+        if !self.needs_redraw.get() {
+            return;
+        }
+        let Some(ctx) = self.ctx.as_ref() else {
+            return;
+        };
+        let _ = ctx.make_current();
+        for tab in self.tabs.values() {
+            tab.webview.paint();
+        }
+        ctx.present();
+        self.needs_redraw.set(false);
+    }
+
     fn pump(&mut self) {
         let (Some(servo), Some(ctx)) = (self.servo.as_ref(), self.ctx.clone()) else {
             while let Ok(cmd) = self.rx.try_recv() {
@@ -381,6 +409,7 @@ impl WindowApp {
             }
             return;
         };
+        let window_size = self.window_size();
         while let Ok(cmd) = self.rx.try_recv() {
             handle_cmd(
                 cmd,
@@ -392,15 +421,12 @@ impl WindowApp {
                     order: &mut self.order,
                     active: &mut self.active,
                     window_redraw: Some(self.needs_redraw.clone()),
+                    window_size,
                 },
             );
         }
         servo.spin_event_loop();
-        if self.needs_redraw.get() {
-            if let Some(window) = &self.window {
-                window.request_redraw();
-            }
-        }
+        self.present_window();
     }
 }
 
@@ -477,23 +503,18 @@ impl ApplicationHandler<WindowWake> for WindowApp {
                 }
             }
             WindowEvent::RedrawRequested => {
-                if let (Some(ctx), Some(servo)) = (self.ctx.as_ref(), self.servo.as_ref()) {
-                    for tab in self.tabs.values() {
-                        tab.webview.paint();
-                    }
-                    ctx.present();
-                    self.needs_redraw.set(false);
-                    let _ = servo;
-                }
+                self.needs_redraw.set(true);
+                self.present_window();
             }
             WindowEvent::Resized(new_size) => {
+                let size = PhysicalSize::new(new_size.width, new_size.height);
                 if let Some(tab_id) = self.active.clone() {
                     if let Some(tab) = self.tabs.get(&tab_id) {
-                        tab.webview
-                            .resize(PhysicalSize::new(new_size.width, new_size.height));
+                        tab.webview.resize(size);
                     }
                 }
                 self.needs_redraw.set(true);
+                self.present_window();
             }
             _ => {
                 if let Some(servo) = &self.servo {
@@ -599,6 +620,8 @@ struct CmdLoop<'a> {
     order: &'a mut Vec<String>,
     active: &'a mut Option<String>,
     window_redraw: Option<Rc<Cell<bool>>>,
+    /// Windowed: match WebView / RenderingContext to the OS window.
+    window_size: Option<PhysicalSize<u32>>,
 }
 
 fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
@@ -606,6 +629,7 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
     let wake = state.wake;
     let ctx = state.ctx.clone();
     let window_redraw = state.window_redraw.clone();
+    let window_size = state.window_size;
     let tabs = &mut *state.tabs;
     let order = &mut *state.order;
     let active = &mut *state.active;
@@ -631,9 +655,16 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
                 .delegate(del.clone())
                 .url(parsed)
                 .build();
+            if let Some(size) = window_size {
+                wv.resize(size);
+            }
             del.load_status.set(LoadStatus::Started);
             *del.url.borrow_mut() = initial.clone();
             wait_load(servo, wake, &del);
+            if let Some(flag) = &window_redraw {
+                wv.paint();
+                flag.set(true);
+            }
             let title = del.title.borrow().clone();
             let info = TabInfo {
                 id: id.clone(),
@@ -709,6 +740,10 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
             wait_load(servo, wake, &tab.delegate);
             tab.url = tab.delegate.url.borrow().clone();
             tab.title = tab.delegate.title.borrow().clone();
+            if let Some(flag) = &window_redraw {
+                tab.webview.paint();
+                flag.set(true);
+            }
             let _ = resp.send(Ok(NavigateResult {
                 url: tab.url.clone(),
                 title: tab.title.clone(),
