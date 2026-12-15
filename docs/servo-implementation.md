@@ -5,8 +5,10 @@ Kovax embeds Servo as the only production browser backend. One process owns one 
 ## Shape
 
 - Dedicated Servo event-loop thread + async MCP tools talking over channels.
-- `SoftwareRenderingContext`, `ServoBuilder`, `WebViewBuilder`, `WebViewDelegate`.
-- Paint on `notify_new_frame_ready`; navigate via `load`; JS via `evaluate_javascript`.
+- Default: `SoftwareRenderingContext` (offscreen). Set `KOVAX_SHOW_WINDOW=1` for a visible `winit` window + `WindowRenderingContext`.
+- `ServoBuilder`, `WebViewBuilder`, `WebViewDelegate`.
+- Paint on `notify_new_frame_ready` (software) or `RedrawRequested` + `present` (window); navigate via `load`; JS via `evaluate_javascript`.
+- Closing the OS window hides it; the MCP process keeps running.
 - Policy runs before navigate and again on the final URL after load.
 - Redirects are checked post-load / via `NavigationRequest` when the URL is known before commit (no Fetch-style pre-request gate).
 - No browser-context API — isolation is not promised.

@@ -232,6 +232,7 @@ profile = "default"   # single-agent profile label
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `KOVAX_BACKEND` | `servo` | Must be `servo` (stub/cdp/firefox refuse to start) |
+| `KOVAX_SHOW_WINDOW` | off | `1` / `true` — open an OS window (`winit` + `WindowRenderingContext`) so you can see the page; default stays offscreen |
 | `KOVAX_TRANSPORT` | `stdio` | Transport: `stdio` or `http` |
 | `KOVAX_PORT` | `3000` | HTTP transport port |
 | `KOVAX_BIND` | `127.0.0.1` | HTTP transport bind address (loopback by default) |
