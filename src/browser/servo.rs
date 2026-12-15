@@ -10,12 +10,12 @@ use crate::error::{KovaxError, Result};
 use crate::policy::PolicyGuard;
 use async_trait::async_trait;
 use dpi::PhysicalSize;
+#[cfg(feature = "window")]
+use servo::WindowRenderingContext;
 use servo::{
     EventLoopWaker, JSValue, LoadStatus, NavigationRequest, RenderingContext, Servo, ServoBuilder,
     SoftwareRenderingContext, WebView, WebViewBuilder, WebViewDelegate,
 };
-#[cfg(feature = "window")]
-use servo::WindowRenderingContext;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
