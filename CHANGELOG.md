@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-16
+
 ### Removed
 
-- Optional visible OS window: `KOVAX_SHOW_WINDOW`, Cargo feature `window`, and `winit`. Rendering is always offscreen (`SoftwareRenderingContext`); use the MCP `screenshot` tool for PNGs.
+- Optional visible OS window from the product and from releases: `KOVAX_SHOW_WINDOW`, Cargo feature `window`, and `winit`. One offscreen binary per platform only. Use the MCP `screenshot` tool for PNGs.
 
 ## [1.1.2] - 2026-12-15
 
@@ -19,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Releases also ship a **slim** binary (no winit) for agent-only offscreen use.
+- Dual slim / window release assets (superseded in **1.1.3** — window variants removed).
 
 ## [1.1.1] - 2026-12-15
 
