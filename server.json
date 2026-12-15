@@ -2,11 +2,11 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.MrKamura/kovax-mcp",
   "title": "Kovax",
-  "description": "Local MCP browser for agents. Embedded Servo (single-agent), a11y tree and refs, policy on navigation. Optional visible window. CI artifacts for Linux, Windows, and macOS.",
+  "description": "Local MCP browser for agents. Embedded Servo (single-agent), offscreen rendering, a11y tree and refs, policy on navigation. CI artifacts for Linux, Windows, and macOS.",
   "repository": {
     "url": "https://github.com/MrKamura/kovax-mcp",
     "source": "github"
   },
-  "version": "1.1.2",
+  "version": "1.2.0",
   "packages": []
 }

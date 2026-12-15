@@ -59,7 +59,6 @@ Zed settings fragment:
     "command": "$cmd",
     "env": {
       "KOVAX_BACKEND": "servo",
-      "KOVAX_SHOW_WINDOW": "1",
       "KOVAX_CONFIG": "C:/Users/YOU/.local/kovax-mcp/local.toml",
       "RUST_LOG": "info"
     }

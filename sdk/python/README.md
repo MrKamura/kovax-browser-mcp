@@ -33,6 +33,6 @@ asyncio.run(main())
 - Python 3.10+
 - `kovax-mcp` binary in PATH (or specify `binary_path`)
 - `kovax-mcp` Servo binary (`backend="servo"` only) — Linux quality gate; Windows/macOS from CI Artifacts
-- Optional: pass env via the client process for `KOVAX_SHOW_WINDOW=1` / `KOVAX_CONFIG`
+- Optional: pass `KOVAX_CONFIG` via the client process env for local-dev policy
 
 There are no multi-session APIs (`session_new` / `session_list` / `session_close`).

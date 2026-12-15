@@ -25,12 +25,6 @@ async fn main() -> Result<()> {
         .init();
 
     tracing::info!("starting kovax-mcp {}", env!("CARGO_PKG_VERSION"));
-    #[cfg(feature = "window")]
-    tracing::info!("build variant: window (KOVAX_SHOW_WINDOW supported)");
-    #[cfg(not(feature = "window"))]
-    tracing::info!(
-        "build variant: slim (offscreen only; rebuild with --features window for OS window)"
-    );
 
     // Load config: KOVAX_CONFIG env → config/default.toml → built-in defaults.
     let config = AppConfig::load();

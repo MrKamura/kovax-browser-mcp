@@ -61,10 +61,10 @@ Without them Surfman panics with `egl function was not loaded`.
 Optional:
 
 ```bash
-cargo build --release --features window
-KOVAX_SHOW_WINDOW=1 ./target/release/kovax-mcp   # visible Servo window
 KOVAX_CONFIG=examples/local-dev.toml ./target/release/kovax-mcp  # local HTTP / loopback
 ```
+
+Rendering is always offscreen; use the MCP `screenshot` tool for PNGs.
 
 Point the MCP client `command` at the full path of that binary. Examples: [`examples/zed-settings.json`](../examples/zed-settings.json), [`examples/zed-settings-linux.json`](../examples/zed-settings-linux.json).
 

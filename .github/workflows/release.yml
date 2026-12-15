@@ -58,18 +58,14 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-ubuntu2404-servo-release-
 
-      - name: Build slim + window
+      - name: Build release
         run: |
           ver="${GITHUB_REF_NAME#v}"
           mkdir -p dist
           cargo build --release
           cp target/release/kovax-mcp "dist/${BIN_NAME}-${ver}-linux-x86_64"
           chmod +x "dist/${BIN_NAME}-${ver}-linux-x86_64"
-          cargo build --release --features window
-          cp target/release/kovax-mcp "dist/${BIN_NAME}-${ver}-linux-x86_64-window"
-          chmod +x "dist/${BIN_NAME}-${ver}-linux-x86_64-window"
           (cd dist && sha256sum "${BIN_NAME}-${ver}-linux-x86_64" > "${BIN_NAME}-${ver}-linux-x86_64.sha256")
-          (cd dist && sha256sum "${BIN_NAME}-${ver}-linux-x86_64-window" > "${BIN_NAME}-${ver}-linux-x86_64-window.sha256")
 
       - uses: actions/upload-artifact@v5
         with:
@@ -138,19 +134,15 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-win2022-servo-release-
 
-      - name: Build slim + window and pack
+      - name: Build release and pack
         shell: pwsh
         run: |
           $ver = $env:GITHUB_REF_NAME.TrimStart('v')
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          $slim = "$env:BIN_NAME-$ver-windows-x86_64.exe"
-          $win = "$env:BIN_NAME-$ver-windows-x86_64-window.exe"
+          $exeName = "$env:BIN_NAME-$ver-windows-x86_64.exe"
 
           cargo build --release
-          Copy-Item target\release\kovax-mcp.exe "dist\$slim"
-
-          cargo build --release --features window
-          Copy-Item target\release\kovax-mcp.exe "dist\$win"
+          Copy-Item target\release\kovax-mcp.exe "dist\$exeName"
 
           $pairs = Get-ChildItem -Path target\release\build -Recurse -Filter libEGL.dll -ErrorAction SilentlyContinue |
             ForEach-Object {
@@ -178,15 +170,11 @@ jobs:
             Write-Host "Signing skipped (set vars.AZURE_TRUSTED_SIGNING_ENABLED=true + Azure secrets)"
           }
 
-          foreach ($exeName in @($slim, $win)) {
-            Get-FileHash "dist\$exeName" -Algorithm SHA256 |
-              ForEach-Object { "$($_.Hash.ToLower())  $exeName" } |
-              Set-Content -Encoding ascii "dist\$exeName.sha256"
-          }
-          Compress-Archive -Path "dist\$slim","dist\libEGL.dll","dist\libGLESv2.dll","dist\$slim.sha256" `
+          Get-FileHash "dist\$exeName" -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $exeName" } |
+            Set-Content -Encoding ascii "dist\$exeName.sha256"
+          Compress-Archive -Path "dist\$exeName","dist\libEGL.dll","dist\libGLESv2.dll","dist\$exeName.sha256" `
             -DestinationPath "dist\$env:BIN_NAME-$ver-windows-x86_64.zip" -Force
-          Compress-Archive -Path "dist\$win","dist\libEGL.dll","dist\libGLESv2.dll","dist\$win.sha256" `
-            -DestinationPath "dist\$env:BIN_NAME-$ver-windows-x86_64-window.zip" -Force
           Get-ChildItem dist | Format-Table Name, Length
 
       - name: Azure login (optional signing)
@@ -215,19 +203,13 @@ jobs:
         shell: pwsh
         run: |
           $ver = $env:GITHUB_REF_NAME.TrimStart('v')
-          $slim = "$env:BIN_NAME-$ver-windows-x86_64.exe"
-          $win = "$env:BIN_NAME-$ver-windows-x86_64-window.exe"
-          foreach ($exeName in @($slim, $win)) {
-            Get-FileHash "dist\$exeName" -Algorithm SHA256 |
-              ForEach-Object { "$($_.Hash.ToLower())  $exeName" } |
-              Set-Content -Encoding ascii "dist\$exeName.sha256"
-          }
+          $exeName = "$env:BIN_NAME-$ver-windows-x86_64.exe"
+          Get-FileHash "dist\$exeName" -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $exeName" } |
+            Set-Content -Encoding ascii "dist\$exeName.sha256"
           Remove-Item "dist\$env:BIN_NAME-$ver-windows-x86_64.zip" -Force -ErrorAction SilentlyContinue
-          Remove-Item "dist\$env:BIN_NAME-$ver-windows-x86_64-window.zip" -Force -ErrorAction SilentlyContinue
-          Compress-Archive -Path "dist\$slim","dist\libEGL.dll","dist\libGLESv2.dll","dist\$slim.sha256" `
+          Compress-Archive -Path "dist\$exeName","dist\libEGL.dll","dist\libGLESv2.dll","dist\$exeName.sha256" `
             -DestinationPath "dist\$env:BIN_NAME-$ver-windows-x86_64.zip" -Force
-          Compress-Archive -Path "dist\$win","dist\libEGL.dll","dist\libGLESv2.dll","dist\$win.sha256" `
-            -DestinationPath "dist\$env:BIN_NAME-$ver-windows-x86_64-window.zip" -Force
 
       - uses: actions/upload-artifact@v5
         with:
@@ -239,6 +221,8 @@ jobs:
     name: Build (macOS aarch64 / Servo)
     runs-on: macos-15
     timeout-minutes: 180
+    # GitHub often queues/cancels macos-arm64 under capacity pressure; don't block the Release.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v5
 
@@ -266,18 +250,14 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-macos15-servo-release-
 
-      - name: Build slim + window
+      - name: Build release
         run: |
           ver="${GITHUB_REF_NAME#v}"
           mkdir -p dist
           cargo build --release
           cp target/release/kovax-mcp "dist/${BIN_NAME}-${ver}-macos-aarch64"
           chmod +x "dist/${BIN_NAME}-${ver}-macos-aarch64"
-          cargo build --release --features window
-          cp target/release/kovax-mcp "dist/${BIN_NAME}-${ver}-macos-aarch64-window"
-          chmod +x "dist/${BIN_NAME}-${ver}-macos-aarch64-window"
           (cd dist && shasum -a 256 "${BIN_NAME}-${ver}-macos-aarch64" > "${BIN_NAME}-${ver}-macos-aarch64.sha256")
-          (cd dist && shasum -a 256 "${BIN_NAME}-${ver}-macos-aarch64-window" > "${BIN_NAME}-${ver}-macos-aarch64-window.sha256")
 
       - uses: actions/upload-artifact@v5
         with:
@@ -288,6 +268,7 @@ jobs:
   create-release:
     name: Create GitHub Release
     needs: [build-linux, build-windows, build-macos]
+    if: ${{ always() && needs.build-linux.result == 'success' && needs.build-windows.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -328,7 +309,7 @@ jobs:
             echo "- Prefer this **Release** page over Actions artifact links (Chrome Safe Browsing)."
             echo "- Check the matching \`.sha256\` file."
             echo "- Windows: keep \`libEGL.dll\` / \`libGLESv2.dll\` next to the exe (or use the zip)."
-            echo "- Assets: default binary is **slim** (offscreen). \`*-window\` builds include \`KOVAX_SHOW_WINDOW\`."
+            echo "- Rendering is always offscreen; use the MCP \`screenshot\` tool for PNGs."
             echo "- Docs: [download-and-trust.md](https://github.com/${{ github.repository }}/blob/master/docs/download-and-trust.md)"
             echo "- Optional: \`gh attestation verify <file> -R ${{ github.repository }}\`"
           } >> notes.md

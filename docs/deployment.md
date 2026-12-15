@@ -17,8 +17,7 @@ Point the client at the binary (Linux build or CI artifact):
     "kovax": {
       "command": "/absolute/path/to/kovax-mcp",
       "env": {
-        "KOVAX_BACKEND": "servo",
-        "KOVAX_SHOW_WINDOW": "1"
+        "KOVAX_BACKEND": "servo"
       }
     }
   }
@@ -29,11 +28,9 @@ Windows artifact: keep `kovax-mcp.exe`, `libEGL.dll`, and `libGLESv2.dll` in the
 
 One process = one cookie jar. There are no multi-session tools.
 
-### Visible window
+### Rendering
 
-Default rendering is offscreen (`SoftwareRenderingContext`). Releases ship **slim** (no winit) and **window** (`*-window`, built with `--features window`) binaries.
-
-Set `KOVAX_SHOW_WINDOW=1` only with a **window** binary for a `winit` OS window (`WindowRenderingContext`). Closing the window hides it; the MCP process keeps running. Slim binaries log a warning and stay offscreen.
+Servo always renders offscreen (`SoftwareRenderingContext`). Use the MCP `screenshot` tool for PNGs.
 
 ### Local Vite / HTTP
 
@@ -68,7 +65,6 @@ KOVAX_HTTP_TOKEN=$token docker compose up --build
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `KOVAX_BACKEND` | `servo` | Must be `servo` |
-| `KOVAX_SHOW_WINDOW` | off | `1` / `true` — visible OS window |
 | `KOVAX_TRANSPORT` | `stdio` | `stdio` or `http` |
 | `KOVAX_PORT` | `3000` | HTTP port |
 | `KOVAX_BIND` | `127.0.0.1` | HTTP bind |

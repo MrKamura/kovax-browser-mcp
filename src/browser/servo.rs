@@ -10,8 +10,6 @@ use crate::error::{KovaxError, Result};
 use crate::policy::PolicyGuard;
 use async_trait::async_trait;
 use dpi::PhysicalSize;
-#[cfg(feature = "window")]
-use servo::WindowRenderingContext;
 use servo::{
     EventLoopWaker, JSValue, LoadStatus, NavigationRequest, RenderingContext, Servo, ServoBuilder,
     SoftwareRenderingContext, WebView, WebViewBuilder, WebViewDelegate,
@@ -25,18 +23,6 @@ use std::time::{Duration, Instant};
 use tokio::sync::{mpsc, oneshot};
 use url::Url;
 use uuid::Uuid;
-#[cfg(feature = "window")]
-use winit::application::ApplicationHandler;
-#[cfg(feature = "window")]
-use winit::event::WindowEvent;
-#[cfg(feature = "window")]
-use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
-#[cfg(all(feature = "window", target_os = "windows"))]
-use winit::platform::windows::EventLoopBuilderExtWindows;
-#[cfg(feature = "window")]
-use winit::raw_window_handle::{HasDisplayHandle, HasWindowHandle};
-#[cfg(feature = "window")]
-use winit::window::{Window, WindowId};
 
 const LOOP_BUDGET: Duration = Duration::from_secs(60);
 
@@ -98,17 +84,14 @@ struct TabDelegate {
     load_status: Cell<LoadStatus>,
     url: RefCell<String>,
     title: RefCell<String>,
-    /// When set (windowed mode), mark dirty instead of painting immediately.
-    window_redraw: Option<Rc<Cell<bool>>>,
 }
 
 impl TabDelegate {
-    fn new(window_redraw: Option<Rc<Cell<bool>>>) -> Self {
+    fn new() -> Self {
         Self {
             load_status: Cell::new(LoadStatus::Complete),
             url: RefCell::new("about:blank".into()),
             title: RefCell::new(String::new()),
-            window_redraw,
         }
     }
 }
@@ -127,39 +110,12 @@ impl WebViewDelegate for TabDelegate {
     }
 
     fn notify_new_frame_ready(&self, webview: WebView) {
-        // Always paint into the RenderingContext. In windowed mode we also mark
-        // dirty so the winit loop can `present()` (event loop may be nested in
-        // wait_load and cannot process RedrawRequested until pump returns).
         webview.paint();
-        if let Some(flag) = &self.window_redraw {
-            flag.set(true);
-        }
     }
 
     fn request_navigation(&self, _webview: WebView, _request: NavigationRequest) {
         // Unhandled NavigationRequest is allowed by Servo. PolicyGuard runs
         // before load (MCP) and again on the final URL after load.
-    }
-}
-
-fn show_window_requested() -> bool {
-    matches!(
-        std::env::var("KOVAX_SHOW_WINDOW").as_deref(),
-        Ok("1") | Ok("true") | Ok("TRUE") | Ok("yes") | Ok("YES")
-    )
-}
-
-fn show_window_enabled() -> bool {
-    if !show_window_requested() {
-        return false;
-    }
-    if cfg!(feature = "window") {
-        true
-    } else {
-        tracing::warn!(
-            "KOVAX_SHOW_WINDOW set, but this binary is slim (no `--features window`); staying offscreen"
-        );
-        false
     }
 }
 
@@ -271,19 +227,7 @@ impl ServoBackend {
     }
 }
 
-fn servo_thread(rx: mpsc::UnboundedReceiver<Cmd>, wake: Arc<WakeFlag>) {
-    #[cfg(feature = "window")]
-    if show_window_enabled() {
-        tracing::info!("KOVAX_SHOW_WINDOW enabled — opening Servo OS window");
-        servo_thread_windowed(rx, wake);
-        return;
-    }
-    #[cfg(not(feature = "window"))]
-    let _ = show_window_enabled();
-    servo_thread_software(rx, wake);
-}
-
-fn servo_thread_software(mut rx: mpsc::UnboundedReceiver<Cmd>, wake: Arc<WakeFlag>) {
+fn servo_thread(mut rx: mpsc::UnboundedReceiver<Cmd>, wake: Arc<WakeFlag>) {
     let size = PhysicalSize::new(1280, 720);
     let ctx: Rc<dyn RenderingContext> = match SoftwareRenderingContext::new(size) {
         Ok(c) => Rc::new(c),
@@ -314,8 +258,6 @@ fn servo_thread_software(mut rx: mpsc::UnboundedReceiver<Cmd>, wake: Arc<WakeFla
                     tabs: &mut tabs,
                     order: &mut order,
                     active: &mut active,
-                    window_redraw: None,
-                    window_size: None,
                 },
             );
         }
@@ -330,8 +272,6 @@ fn servo_thread_software(mut rx: mpsc::UnboundedReceiver<Cmd>, wake: Arc<WakeFla
                     tabs: &mut tabs,
                     order: &mut order,
                     active: &mut active,
-                    window_redraw: None,
-                    window_size: None,
                 },
             ),
             Err(mpsc::error::TryRecvError::Empty) => {
@@ -340,221 +280,6 @@ fn servo_thread_software(mut rx: mpsc::UnboundedReceiver<Cmd>, wake: Arc<WakeFla
             }
             Err(mpsc::error::TryRecvError::Disconnected) => break,
         }
-    }
-}
-
-#[cfg(feature = "window")]
-#[derive(Debug)]
-struct WindowWake;
-
-#[cfg(feature = "window")]
-#[derive(Clone)]
-struct ProxyWaker(EventLoopProxy<WindowWake>);
-
-#[cfg(feature = "window")]
-impl EventLoopWaker for ProxyWaker {
-    fn clone_box(&self) -> Box<dyn EventLoopWaker> {
-        Box::new(self.clone())
-    }
-
-    fn wake(&self) {
-        let _ = self.0.send_event(WindowWake);
-    }
-}
-
-#[cfg(feature = "window")]
-struct WindowApp {
-    rx: mpsc::UnboundedReceiver<Cmd>,
-    wake: Arc<WakeFlag>,
-    proxy: EventLoopProxy<WindowWake>,
-    needs_redraw: Rc<Cell<bool>>,
-    window: Option<Window>,
-    servo: Option<Servo>,
-    ctx: Option<Rc<dyn RenderingContext>>,
-    tabs: HashMap<String, TabState>,
-    order: Vec<String>,
-    active: Option<String>,
-}
-
-#[cfg(feature = "window")]
-impl WindowApp {
-    fn window_size(&self) -> Option<PhysicalSize<u32>> {
-        self.window.as_ref().map(|w| {
-            let s = w.inner_size();
-            PhysicalSize::new(s.width, s.height)
-        })
-    }
-
-    /// Paint (if needed) and swap the window backbuffer. Safe to call while the
-    /// winit loop is nested inside `wait_load` / `handle_cmd` via `pump`.
-    fn present_window(&mut self) {
-        if !self.needs_redraw.get() {
-            return;
-        }
-        let Some(ctx) = self.ctx.as_ref() else {
-            return;
-        };
-        let _ = ctx.make_current();
-        for tab in self.tabs.values() {
-            tab.webview.paint();
-        }
-        ctx.present();
-        self.needs_redraw.set(false);
-    }
-
-    fn pump(&mut self) {
-        let (Some(servo), Some(ctx)) = (self.servo.as_ref(), self.ctx.clone()) else {
-            while let Ok(cmd) = self.rx.try_recv() {
-                reject_cmd(cmd, "Servo window not ready");
-            }
-            return;
-        };
-        let window_size = self.window_size();
-        while let Ok(cmd) = self.rx.try_recv() {
-            handle_cmd(
-                cmd,
-                &mut CmdLoop {
-                    servo,
-                    ctx: ctx.clone(),
-                    wake: &self.wake,
-                    tabs: &mut self.tabs,
-                    order: &mut self.order,
-                    active: &mut self.active,
-                    window_redraw: Some(self.needs_redraw.clone()),
-                    window_size,
-                },
-            );
-        }
-        servo.spin_event_loop();
-        self.present_window();
-    }
-}
-
-#[cfg(feature = "window")]
-impl ApplicationHandler<WindowWake> for WindowApp {
-    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        if self.window.is_some() {
-            return;
-        }
-        let attrs = Window::default_attributes()
-            .with_title("Kovax Servo")
-            .with_inner_size(winit::dpi::PhysicalSize::new(1280u32, 720u32));
-        let window = match event_loop.create_window(attrs) {
-            Ok(w) => w,
-            Err(e) => {
-                tracing::error!("create_window failed: {e}");
-                event_loop.exit();
-                return;
-            }
-        };
-        let display = match window.display_handle() {
-            Ok(h) => h,
-            Err(e) => {
-                tracing::error!("display_handle failed: {e}");
-                event_loop.exit();
-                return;
-            }
-        };
-        let window_handle = match window.window_handle() {
-            Ok(h) => h,
-            Err(e) => {
-                tracing::error!("window_handle failed: {e}");
-                event_loop.exit();
-                return;
-            }
-        };
-        let win_size = window.inner_size();
-        let size = PhysicalSize::new(win_size.width, win_size.height);
-        let ctx = match WindowRenderingContext::new(display, window_handle, size) {
-            Ok(c) => Rc::new(c) as Rc<dyn RenderingContext>,
-            Err(e) => {
-                tracing::error!("WindowRenderingContext failed: {e:?}");
-                event_loop.exit();
-                return;
-            }
-        };
-        let _ = ctx.make_current();
-        let servo = ServoBuilder::default()
-            .event_loop_waker(Box::new(ProxyWaker(self.proxy.clone())))
-            .build();
-        self.window = Some(window);
-        self.ctx = Some(ctx);
-        self.servo = Some(servo);
-        tracing::info!("Servo window ready");
-    }
-
-    fn user_event(&mut self, _event_loop: &ActiveEventLoop, _event: WindowWake) {
-        self.pump();
-    }
-
-    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
-        self.pump();
-        event_loop.set_control_flow(ControlFlow::WaitUntil(
-            Instant::now() + Duration::from_millis(10),
-        ));
-    }
-
-    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
-        match event {
-            WindowEvent::CloseRequested => {
-                // Keep MCP alive — just hide the window.
-                if let Some(window) = &self.window {
-                    window.set_visible(false);
-                }
-            }
-            WindowEvent::RedrawRequested => {
-                self.needs_redraw.set(true);
-                self.present_window();
-            }
-            WindowEvent::Resized(new_size) => {
-                let size = PhysicalSize::new(new_size.width, new_size.height);
-                if let Some(tab_id) = self.active.clone() {
-                    if let Some(tab) = self.tabs.get(&tab_id) {
-                        tab.webview.resize(size);
-                    }
-                }
-                self.needs_redraw.set(true);
-                self.present_window();
-            }
-            _ => {
-                if let Some(servo) = &self.servo {
-                    servo.spin_event_loop();
-                }
-            }
-        }
-        let _ = event_loop;
-    }
-}
-
-#[cfg(feature = "window")]
-fn servo_thread_windowed(rx: mpsc::UnboundedReceiver<Cmd>, wake: Arc<WakeFlag>) {
-    // Servo runs on a dedicated thread; Windows winit defaults forbid that.
-    let mut builder = EventLoop::with_user_event();
-    #[cfg(target_os = "windows")]
-    builder.with_any_thread(true);
-    let event_loop = match builder.build() {
-        Ok(el) => el,
-        Err(e) => {
-            tracing::error!("winit EventLoop failed: {e}; falling back to software");
-            servo_thread_software(rx, wake);
-            return;
-        }
-    };
-    let proxy = event_loop.create_proxy();
-    let mut app = WindowApp {
-        rx,
-        wake,
-        proxy,
-        needs_redraw: Rc::new(Cell::new(false)),
-        window: None,
-        servo: None,
-        ctx: None,
-        tabs: HashMap::new(),
-        order: Vec::new(),
-        active: None,
-    };
-    if let Err(e) = event_loop.run_app(&mut app) {
-        tracing::error!("winit run_app ended: {e}");
     }
 }
 
@@ -619,17 +344,12 @@ struct CmdLoop<'a> {
     tabs: &'a mut HashMap<String, TabState>,
     order: &'a mut Vec<String>,
     active: &'a mut Option<String>,
-    window_redraw: Option<Rc<Cell<bool>>>,
-    /// Windowed: match WebView / RenderingContext to the OS window.
-    window_size: Option<PhysicalSize<u32>>,
 }
 
 fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
     let servo = state.servo;
     let wake = state.wake;
     let ctx = state.ctx.clone();
-    let window_redraw = state.window_redraw.clone();
-    let window_size = state.window_size;
     let tabs = &mut *state.tabs;
     let order = &mut *state.order;
     let active = &mut *state.active;
@@ -647,7 +367,7 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
         }
         Cmd::CreateTab { url, resp } => {
             let id = Uuid::new_v4().to_string();
-            let del = Rc::new(TabDelegate::new(window_redraw.clone()));
+            let del = Rc::new(TabDelegate::new());
             let initial = url.unwrap_or_else(|| "about:blank".into());
             let parsed =
                 Url::parse(&initial).unwrap_or_else(|_| Url::parse("about:blank").unwrap());
@@ -655,16 +375,9 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
                 .delegate(del.clone())
                 .url(parsed)
                 .build();
-            if let Some(size) = window_size {
-                wv.resize(size);
-            }
             del.load_status.set(LoadStatus::Started);
             *del.url.borrow_mut() = initial.clone();
             wait_load(servo, wake, &del);
-            if let Some(flag) = &window_redraw {
-                wv.paint();
-                flag.set(true);
-            }
             let title = del.title.borrow().clone();
             let info = TabInfo {
                 id: id.clone(),
@@ -740,10 +453,6 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
             wait_load(servo, wake, &tab.delegate);
             tab.url = tab.delegate.url.borrow().clone();
             tab.title = tab.delegate.title.borrow().clone();
-            if let Some(flag) = &window_redraw {
-                tab.webview.paint();
-                flag.set(true);
-            }
             let _ = resp.send(Ok(NavigateResult {
                 url: tab.url.clone(),
                 title: tab.title.clone(),

@@ -1,6 +1,5 @@
 # Kovax MCP — default policy for agent browsing (Servo, single-agent)
 # For local Vite / loopback see examples/local-dev.toml
-# Visible window: KOVAX_SHOW_WINDOW=1 (env), not a TOML key
 
 [policy]
 # Empty allowlist = all https hosts permitted (still blocks private/loopback by default)

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-15
+
+### Removed
+
+- Optional visible OS window: `KOVAX_SHOW_WINDOW`, Cargo feature `window`, and `winit`. Rendering is always offscreen (`SoftwareRenderingContext`); use the MCP `screenshot` tool for PNGs. The 1.1.2 window paint fix is superseded by dropping window builds.
+
 ## [1.1.2] - 2026-12-15
 
 ### Fixed

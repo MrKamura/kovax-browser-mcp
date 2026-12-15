@@ -11,7 +11,7 @@ Kovax is an agent-native browser runtime: cheap observations, hard policy defaul
                                      │           │                 │
                                      │           ▼                 │
                                      │      ServoBackend           │
-                                     │   software | windowed UI    │
+                                     │   offscreen (software)      │
                                      └─────────────────────────────┘
 ```
 
@@ -51,8 +51,7 @@ There are **no** `session_new` / `session_list` / `session_close` tools.
 
 | Mode | How |
 |------|-----|
-| Offscreen (default) | `SoftwareRenderingContext` |
-| Visible window | `KOVAX_SHOW_WINDOW=1` → `winit` + `WindowRenderingContext` |
+| Offscreen (always) | `SoftwareRenderingContext`; PNGs via MCP `screenshot` |
 
 Redirect policy is post-load (and optional `NavigationRequest` pass-through).
 
@@ -80,6 +79,6 @@ Download: Actions **Artifacts** workflow, or `scripts/download-ci-build.sh` / `.
 3. ~~HTTP transport~~
 4. ~~Audit / rate limit / content block / cookies~~
 5. ~~Servo single-agent embed~~
-6. ~~Optional visible window (`KOVAX_SHOW_WINDOW`)~~
+6. ~~Optional visible window~~ — removed in 1.2.0 (agent-only offscreen)
 7. ~~Native CI artifacts (Linux / Windows / macOS)~~
 8. Upstream Servo session jars (optional future) if multi-agent returns

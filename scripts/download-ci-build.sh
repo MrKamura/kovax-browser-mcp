@@ -85,7 +85,6 @@ Zed / Cursor env example:
     "command": "$CMD_JSON",
     "env": {
       "KOVAX_BACKEND": "servo",
-      "KOVAX_SHOW_WINDOW": "1",
       "RUST_LOG": "info"
     }
   }
