@@ -34,11 +34,11 @@ Quality gate: **Linux x86_64**. Tagged releases publish **Linux / Windows / macO
 **Prefer GitHub Releases** (not Actions artifact links) — Chrome Safe Browsing often blocks unsigned `.exe` zips from the Actions CDN. Details: [`docs/download-and-trust.md`](docs/download-and-trust.md).
 
 ```bash
-# After v1.2.0 is published — Linux / macOS (offscreen)
-./scripts/download-release.sh v1.2.0
+# After v1.1.2 is published — Linux / macOS (offscreen)
+./scripts/download-release.sh v1.1.2
 
 # Windows (PowerShell) — bypasses Chrome download UI
-pwsh scripts/download-release.ps1 -Tag v1.2.0
+pwsh scripts/download-release.ps1 -Tag v1.1.2
 ```
 
 Dev snapshots from CI (unsigned, may trip Chrome): `./scripts/download-ci-build.sh` / `download-ci-build.ps1`.

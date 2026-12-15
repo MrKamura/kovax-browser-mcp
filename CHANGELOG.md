@@ -7,17 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.2.0] - 2026-12-15
-
 ### Removed
 
-- Optional visible OS window: `KOVAX_SHOW_WINDOW`, Cargo feature `window`, and `winit`. Rendering is always offscreen (`SoftwareRenderingContext`); use the MCP `screenshot` tool for PNGs. The 1.1.2 window paint fix is superseded by dropping window builds.
+- Optional visible OS window: `KOVAX_SHOW_WINDOW`, Cargo feature `window`, and `winit`. Rendering is always offscreen (`SoftwareRenderingContext`); use the MCP `screenshot` tool for PNGs.
 
 ## [1.1.2] - 2026-12-15
 
 ### Fixed
 
 - Windowed mode: blank white window after navigate — paint during `notify_new_frame_ready`, `present()` after load (winit loop was nested in `wait_load`), and resize WebView to the OS window.
+
+### Added
+
+- Releases also ship a **slim** binary (no winit) for agent-only offscreen use.
 
 ## [1.1.1] - 2026-12-15
 

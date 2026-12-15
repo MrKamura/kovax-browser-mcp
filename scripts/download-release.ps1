@@ -1,7 +1,7 @@
 ﻿# Download a GitHub Release asset (preferred over Actions artifacts — better for Chrome).
 # Usage:
-#   pwsh scripts/download-release.ps1 -Tag v1.2.0
-#   pwsh scripts/download-release.ps1 -Tag v1.2.0 -InstallDir "$env:USERPROFILE\.local\kovax-mcp"
+#   pwsh scripts/download-release.ps1 -Tag v1.1.2
+#   pwsh scripts/download-release.ps1 -Tag v1.1.2 -InstallDir "$env:USERPROFILE\.local\kovax-mcp"
 # Requires: gh
 
 param(
