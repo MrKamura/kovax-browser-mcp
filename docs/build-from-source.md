@@ -2,7 +2,9 @@
 
 Primary / best-supported target: **Linux x86_64** with embedded Servo (single-agent).
 
-CI also attempts **native** Windows (MSVC) and macOS (aarch64) Servo builds and uploads Actions artifacts (workflow `Artifacts`) — not cargo-cross from Linux. Those jobs may still fail until Servo deps on the runner are stable; Linux remains the quality gate in `CI`.
+CI workflow **Artifacts** builds **native** Windows (MSVC) and macOS (aarch64) Servo binaries and uploads them from the Actions run — not cargo-cross from Linux. Linux remains the quality gate in `CI`.
+
+To install a CI binary without building: [`scripts/download-ci-build.sh`](../scripts/download-ci-build.sh) or [`scripts/download-ci-build.ps1`](../scripts/download-ci-build.ps1).
 
 ## Requirements
 
@@ -23,15 +25,32 @@ sudo apt-get install -y --no-install-recommends \
   libgstreamer-plugins-base1.0-dev libgstreamer-plugins-good1.0-dev
 ```
 
+### Windows (MSVC)
+
+- Visual Studio Build Tools (C++), LLVM 20 (`LIBCLANG_PATH`), GStreamer MSVC (see `.github/workflows/artifacts.yml`)
+- Cargo enables `servo/no-wgl` so mozangle builds `libEGL.dll` / `libGLESv2.dll`
+
+### macOS (Apple Silicon)
+
+- Homebrew `llvm@20` (keg-only) — set `LIBCLANG_PATH=$(brew --prefix llvm@20)/lib`
+- GStreamer via Homebrew (optional for media)
+
 ## Build
 
 ```bash
 cargo build --release
 ```
 
-Binary: `target/release/kovax-mcp`.
+Binary: `target/release/kovax-mcp` (`.exe` on Windows).
 
-On **Windows**, `servo/no-wgl` builds ANGLE (`libEGL.dll`, `libGLESv2.dll`) under `target/release/build/mozangle-*/out/`. Copy both next to the `.exe` (or use the Artifacts zip, which stages them). Without them Surfman panics with `egl function was not loaded`.
+On **Windows**, copy ANGLE DLLs next to the exe (Artifacts pack already does this):
+
+```text
+target/release/build/mozangle-*/out/libEGL.dll
+target/release/build/mozangle-*/out/libGLESv2.dll
+```
+
+Without them Surfman panics with `egl function was not loaded`.
 
 ## Run
 
@@ -39,13 +58,23 @@ On **Windows**, `servo/no-wgl` builds ANGLE (`libEGL.dll`, `libGLESv2.dll`) unde
 ./target/release/kovax-mcp
 ```
 
-Point the MCP client `command` at the full path of that binary.
+Optional:
+
+```bash
+KOVAX_SHOW_WINDOW=1 ./target/release/kovax-mcp   # visible Servo window
+KOVAX_CONFIG=examples/local-dev.toml ./target/release/kovax-mcp  # local HTTP / loopback
+```
+
+Point the MCP client `command` at the full path of that binary. Examples: [`examples/zed-settings.json`](../examples/zed-settings.json), [`examples/zed-settings-linux.json`](../examples/zed-settings-linux.json).
 
 ## Tests
 
 ```bash
 cargo test
 python3 scripts/http_smoke.py --binary target/debug/kovax-mcp
+python3 benchmarks/token_benchmark.py
+# optional latency/RSS vs Playwright Chromium:
+python3 benchmarks/servo_vs_chrome.py --binary target/release/kovax-mcp --runs 3
 ```
 
 CI runs on `ubuntu-24.04` with LLVM 20 (see `.github/workflows/ci.yml`).

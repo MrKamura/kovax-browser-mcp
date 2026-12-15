@@ -69,11 +69,28 @@ The claim compares Kovax's **text observations** against the **total token cost 
 
 Against raw HTML (the naive scraping approach), Kovax is **5x** more efficient — still significant, but the 10x claim is strongest against the screenshot workflow that most browser agents use.
 
+## Servo vs Chrome (latency + RSS)
+
+Same URL, measured goto + observation + process-tree RSS:
+
+```bash
+# Kovax only (always)
+python benchmarks/servo_vs_chrome.py --binary path/to/kovax-mcp --url https://example.com --runs 5
+
+# + Chrome leg (optional)
+pip install playwright
+playwright install chromium
+python benchmarks/servo_vs_chrome.py --binary path/to/kovax-mcp --url https://example.com --runs 5
+```
+
+Chrome is Playwright Chromium (Kovax no longer embeds CDP). Results: `benchmarks/servo_vs_chrome_results.json`.
+
 ## Files
 
 | File | Purpose |
 |------|---------|
 | `token_benchmark.py` | Python benchmark (runnable without Rust build) |
+| `servo_vs_chrome.py` | Controlled latency/RSS: Kovax Servo vs Playwright Chromium |
 | `results.json` | Exported raw data for docs/landing page |
 | `../tests/token_benchmark.rs` | Rust integration test (same methodology, uses real `format_a11y_tree`) |
 

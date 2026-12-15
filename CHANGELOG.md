@@ -7,11 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `KOVAX_SHOW_WINDOW=1` — optional visible Servo window (`winit` + `WindowRenderingContext`); default stays offscreen.
+- Windows Artifacts pack ships mozangle `libEGL.dll` / `libGLESv2.dll` next to the exe (`servo/no-wgl`).
+- `scripts/download-ci-build.sh` / `download-ci-build.ps1` install the latest successful Artifacts binary.
+- `examples/local-dev.toml` — permissive policy for local Vite (`allow_http` + loopback).
+- `benchmarks/servo_vs_chrome.py` — controlled latency/RSS vs Playwright Chromium.
+
 ### Changed
 
-- **Breaking:** Servo is the only embedded backend (single-agent). One process shares one cookie jar. Linux x86_64 is the supported build target.
-- Docs, landing page, SDKs, Docker, and `server.json` describe the Servo single-agent contract.
-- CI workflow **Artifacts**: native Linux / Windows / macOS Servo release binaries uploaded from Actions (no Release tag required).
+- **Breaking:** Servo is the only embedded backend (single-agent). One process shares one cookie jar. Linux x86_64 is the CI quality gate; Windows/macOS ship via **Artifacts**.
+- Docs, landing page, SDKs, Docker, `server.json`, and launch examples describe Servo-only + window mode + CI artifacts.
+- macOS Artifacts runner: `macos-15` + Homebrew `llvm@20` for `LIBCLANG_PATH`.
 
 ### Removed
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kovax MCP — Agent-native browser runtime</title>
-  <meta name="description" content="A local MCP browser for AI agents. Policy on navigation, one Rust binary with embedded Servo (single-agent).">
+  <meta name="description" content="A local MCP browser for AI agents. Embedded Servo (single-agent), a11y observations, policy on navigation. Optional visible window. CI artifacts for Linux, Windows, and macOS.">
   <meta property="og:image" content="https://mrkamura.github.io/kovax-mcp/cover.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -288,11 +288,11 @@
         <p class="eyebrow" data-i18n="eyebrow">Browser runtime for agents</p>
         <h1 data-i18n="hero_title">A browser the agent can afford to look at.</h1>
         <p class="lede" data-i18n="hero_lede" data-i18n-html="1">
-          Kovax is a local MCP server. The agent gets an accessibility tree and stable refs. In the token benchmark that tree is about <strong>12&times;</strong> smaller than a three-screenshot workflow. Policy runs on navigation. One Rust binary embeds Servo — one process, one cookie jar.
+          Kovax is a local MCP server. The agent gets an accessibility tree and stable refs. In the token benchmark that tree is about <strong>12&times;</strong> smaller than a three-screenshot workflow. Policy runs on navigation. One Rust binary embeds Servo — one process, one cookie jar. Optional visible window; CI artifacts for Linux, Windows, and macOS.
         </p>
         <img class="cover" src="cover.jpg" width="1584" height="672" alt="Kovax MCP: agent, transport, policy, Servo single-agent" data-i18n="cover_alt" data-i18n-attr="alt">
         <div class="actions">
-          <a class="btn btn-primary" href="https://github.com/MrKamura/kovax-mcp/blob/master/docs/build-from-source.md" data-i18n="btn_download">Build on Linux</a>
+          <a class="btn btn-primary" href="https://github.com/MrKamura/kovax-mcp/actions/workflows/artifacts.yml" data-i18n="btn_download">Download CI artifacts</a>
           <a class="btn btn-ghost" href="#start" data-i18n="btn_run">Run it locally</a>
           <a class="btn btn-ghost" href="https://github.com/MrKamura/kovax-mcp/blob/master/docs/COMPARISON.md" data-i18n="btn_compare">Read the comparison</a>
         </div>
@@ -444,7 +444,7 @@
         </div>
         <ul class="limits">
           <li data-i18n="lim_1" data-i18n-html="1">Final URL is re-checked after load. Scripts, images, and other subresources are not gated. A denied final URL is still sent to <span class="mono">about:blank</span>.</li>
-          <li data-i18n="lim_2">DNS rebinding is not prevented. Supported build is Linux x86_64 (Servo).</li>
+          <li data-i18n="lim_2">DNS rebinding is not prevented. Linux x86_64 is the quality gate; Windows and macOS ship from CI Artifacts (Windows needs ANGLE DLLs beside the exe).</li>
           <li data-i18n="lim_3" data-i18n-html="1">Content blocking looks at the <span class="mono">goto</span> URL, not at images and scripts on the page.</li>
         </ul>
       </div>
@@ -478,14 +478,18 @@
     <section id="start">
       <div class="wrap">
         <h2 data-i18n="start_title">Start</h2>
-        <p class="sub" data-i18n="start_sub">Build on Linux x86_64 (Servo). Point the MCP client at <span class="mono">target/release/kovax-mcp</span>.</p>
+        <p class="sub" data-i18n="start_sub" data-i18n-html="1">Install a CI artifact (<span class="mono">scripts/download-ci-build.sh</span> / <span class="mono">.ps1</span>) or build on Linux. Point the MCP client at the binary. Set <span class="mono">KOVAX_SHOW_WINDOW=1</span> to watch the page.</p>
         <div class="cards">
           <div>
             <p class="card-label" data-i18n="start_stdio">Local host, stdio</p>
             <pre><code>{
   <span class="string">"mcpServers"</span>: {
     <span class="string">"kovax"</span>: {
-      <span class="string">"command"</span>: <span class="string">"/home/YOU/path/to/kovax-mcp/target/release/kovax-mcp"</span>
+      <span class="string">"command"</span>: <span class="string">"/home/YOU/.local/kovax-mcp/kovax-mcp"</span>,
+      <span class="string">"env"</span>: {
+        <span class="string">"KOVAX_BACKEND"</span>: <span class="string">"servo"</span>,
+        <span class="string">"KOVAX_SHOW_WINDOW"</span>: <span class="string">"1"</span>
+      }
     }
   }
 }</code></pre>
@@ -498,13 +502,16 @@ KOVAX_TRANSPORT=http kovax-mcp
 <span class="comment"># 0.0.0.0 refuses to start without this</span>
 KOVAX_BIND=0.0.0.0 \
 KOVAX_HTTP_TOKEN=your-token \
-KOVAX_TRANSPORT=http kovax-mcp</code></pre>
+KOVAX_TRANSPORT=http kovax-mcp
+
+<span class="comment"># optional: visible window</span>
+KOVAX_SHOW_WINDOW=1 kovax-mcp</code></pre>
           </div>
         </div>
         <p class="sub" style="margin-top: 18px;" data-i18n="start_note" data-i18n-html="1">
           <span class="mono">GET /health</span> means the process is up.
           <span class="mono">GET /ready</span> returns 503 when the Servo backend is unhealthy.
-          Backend is Servo only. Multi-session tools are removed.
+          Backend is Servo only. Multi-session tools are removed. Windows ships ANGLE DLLs next to the exe.
         </p>
       </div>
     </section>
@@ -561,7 +568,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
             </tr>
             <tr>
               <td data-i18n="cmp_bin">Runtime</td>
-              <td class="check" data-i18n="cmp_bin_k">Rust binary embeds Servo (Linux)</td>
+              <td class="check" data-i18n="cmp_bin_k">Rust binary embeds Servo (Linux + CI Win/macOS)</td>
               <td>Python 3.10+</td>
               <td data-i18n="cmp_bin_f">Internet required</td>
               <td>Node.js 18+</td>
@@ -642,9 +649,9 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         nav_start: "Запуск",
         eyebrow: "Браузер для агентов",
         hero_title: "Браузер, который агенту по карману.",
-        hero_lede: "Kovax — локальный MCP-сервер. Агент получает дерево доступности и стабильные ref. В бенчмарке токенов это дерево примерно в <strong>12 раз</strong> короче сценария из трёх скриншотов. Политика проверяет переход. Один бинарник на Rust встраивает Servo — один процесс, одна банка cookie.",
+        hero_lede: "Kovax — локальный MCP-сервер. Агент получает дерево доступности и стабильные ref. В бенчмарке токенов это дерево примерно в <strong>12 раз</strong> короче сценария из трёх скриншотов. Политика проверяет переход. Один бинарник на Rust встраивает Servo — один процесс, одна банка cookie. Опционально видимое окно; артефакты CI для Linux, Windows и macOS.",
         cover_alt: "Kovax MCP: агент, транспорт, политика, Servo single-agent",
-        btn_download: "Сборка на Linux",
+        btn_download: "Скачать CI-артефакты",
         btn_run: "Запустить локально",
         btn_compare: "Читать сравнение",
         fact1_title: "Наблюдение в 12 раз короче",
@@ -699,7 +706,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         sec_off_4: "<strong>Блокировка контента</strong> для доменов рекламы и трекеров.",
         sec_off_5: "<strong>Файлы cookie</strong>, чтобы один профиль снова вошёл после перезапуска.",
         lim_1: "Конечный URL проверяется после загрузки. Скрипты, картинки и прочие ресурсы не перехватываются. Если конечный адрес запрещён, вкладка всё равно уходит на <span class=\"mono\">about:blank</span>.",
-        lim_2: "DNS rebinding не закрыт. Поддерживаемая сборка — Linux x86_64 (Servo).",
+        lim_2: "DNS rebinding не закрыт. Quality gate — Linux x86_64; Windows и macOS — из CI Artifacts (на Windows рядом с exe нужны ANGLE DLL).",
         lim_3: "Блокировка контента смотрит на URL в <span class=\"mono\">goto</span>, не на картинки и скрипты страницы.",
         tools_title: "Инструменты",
         tools_sub: "Хост видит обычный список MCP. Cursor, Zed и Claude Desktop запускают бинарник. Отдельный SDK для этого не нужен.",
@@ -717,10 +724,10 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         tool_extract_list: "Имена экстракторов, которые сервер готов запустить.",
         tool_status: "Бэкенд и политика, которая реально действует.",
         start_title: "Запуск",
-        start_sub: "Сборка на Linux x86_64 (Servo). Укажите MCP-клиенту путь к <span class=\"mono\">target/release/kovax-mcp</span>.",
+        start_sub: "Поставьте CI-артефакт (<span class=\"mono\">scripts/download-ci-build.sh</span> / <span class=\"mono\">.ps1</span>) или соберите на Linux. Укажите MCP-клиенту путь к бинарнику. <span class=\"mono\">KOVAX_SHOW_WINDOW=1</span> — видимое окно.",
         start_stdio: "Локальный хост, stdio",
         start_http: "HTTP. Публичный адрес требует токен.",
-        start_note: "<span class=\"mono\">GET /health</span> значит, что процесс жив. <span class=\"mono\">GET /ready</span> возвращает 503, когда бэкенд Servo нездоров. Бэкенд — только Servo. Multi-session инструменты удалены.",
+        start_note: "<span class=\"mono\">GET /health</span> значит, что процесс жив. <span class=\"mono\">GET /ready</span> возвращает 503, когда бэкенд Servo нездоров. Бэкенд — только Servo. Multi-session инструменты удалены. На Windows рядом с exe лежат ANGLE DLL.",
         cmp_title: "Где это стоит",
         cmp_sub: "Цифры токенов выше из <span class=\"mono\">python benchmarks/token_benchmark.py</span>. Они сравнивают форматы одной синтетической страницы. Кратности памяти и скорости против этих продуктов здесь не приводятся.",
         cmp_shape: "Форма",
@@ -757,7 +764,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         cmp_yes5: "Да",
         cmp_yes6: "Да",
         cmp_bin: "Рантайм",
-        cmp_bin_k: "Бинарник на Rust со встроенным Servo (Linux)",
+        cmp_bin_k: "Бинарник на Rust со встроенным Servo (Linux + CI Win/macOS)",
         cmp_bin_f: "Нужен интернет",
         cmp_local: "Работает на вашей машине",
         cmp_mcp: "Нативный MCP",

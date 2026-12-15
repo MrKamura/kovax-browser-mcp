@@ -25,3 +25,7 @@ agent-tools/
 
 # Local planning notes. Not published.
 /docs/plan/
+
+# Local benchmark runs
+/benchmarks/servo_vs_chrome_results.json
+

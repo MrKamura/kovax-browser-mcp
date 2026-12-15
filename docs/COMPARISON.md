@@ -82,8 +82,8 @@ Performance comparisons require measured benchmarks under identical conditions a
 
 | Criterion | Kovax | Browser Use | Firecrawl | Playwright MCP |
 |----------|-------|-------------|-----------|----------------|
-| Installation | Build on Linux (Servo) | pip install | Cloud signup | npm install |
-| Dependencies | Servo system libs (Linux) | Python 3.10+ | Internet | Node.js 18+ |
+| Installation | Build or CI Artifacts (Linux / Win / macOS) | pip install | Cloud signup | npm install |
+| Dependencies | Servo system libs (+ ANGLE DLLs on Windows) | Python 3.10+ | Internet | Node.js 18+ |
 | Binary size | Servo embed (large) | ~50 MB | N/A | ~100 MB |
 | Self-hosted | ✅ | ✅ | ❌ | ✅ |
 | Offline | ✅ | ✅ | ❌ | ✅ |
@@ -107,7 +107,7 @@ Performance comparisons require measured benchmarks under identical conditions a
 
 1. **AI agents** — that need cheap observations (a11y tree instead of screenshots)
 2. **Privacy-sensitive** — that need self-hosted without cloud
-3. **MCP-first** — that need a native MCP server on Linux
+3. **MCP-first** — that need a native MCP server (Linux quality gate; Win/macOS via Artifacts)
 
 ### When to choose alternatives?
 
@@ -121,15 +121,18 @@ Performance comparisons require measured benchmarks under identical conditions a
 
 Token benchmark: [`benchmarks/README.md`](../benchmarks/README.md).
 
-Token efficiency is reproducible via `python benchmarks/token_benchmark.py`. Memory and latency comparisons against specific competitors require measured benchmarks and are not cited.
+Token efficiency is reproducible via `python benchmarks/token_benchmark.py`.
+
+Latency / RSS vs Playwright Chromium (optional): `python benchmarks/servo_vs_chrome.py`. Numbers are only valid for the machine and URL you measure — do not invent multipliers.
 
 ## Conclusion
 
 **Kovax MCP** provides:
 - Token-efficient observations (a11y tree + markdown vs screenshots)
 - Navigation rejection for private/loopback/link-local hosts with DNS validation
-- Servo embed on Linux (single-agent; one process / one cookie jar)
+- Servo embed (single-agent; one process / one cookie jar); optional visible window
+- Native CI artifacts for Linux, Windows (+ ANGLE), and macOS aarch64
 - HTTP transport with bearer token auth and health probes
 - Opt-in audit, rate limits, content blocking, and one-profile cookie persistence
 
-**Not promised:** multi-session cookie isolation, Windows/macOS Servo builds, competitor latency/memory multipliers without measured benchmarks, or Fetch-style gating of every subresource.
+**Not promised:** multi-session cookie isolation, Chrome-level site compatibility, competitor latency/memory multipliers without your own measured run, or Fetch-style gating of every subresource.

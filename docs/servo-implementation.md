@@ -18,7 +18,7 @@ Kovax embeds Servo as the only production browser backend. One process owns one 
 | Capability | Notes |
 |------------|--------|
 | snapshot / markdown | Visible elements with stable `eN` refs |
-| screenshot | PNG from software render |
+| screenshot | PNG from current render target |
 | click / fill | By snapshot ref |
 | tabs / tab_focus | Same process, same jar |
 | evaluate_js | Only when `allow_evaluate_js` is on |
@@ -26,7 +26,11 @@ Kovax embeds Servo as the only production browser backend. One process owns one 
 
 ## Platform
 
-Supported build: **Linux x86_64**, Ubuntu 24.04 + LLVM 20 (see CI). Local Windows without a working LLVM/Servo toolchain is unsupported for this path.
+| OS | Notes |
+|----|--------|
+| Linux x86_64 | Quality gate (Ubuntu 24.04 + LLVM 20) |
+| Windows MSVC | `servo/no-wgl` + ship `libEGL.dll` / `libGLESv2.dll` next to the exe |
+| macOS aarch64 | CI on `macos-15`; `LIBCLANG_PATH` → Homebrew `llvm@20` |
 
 ## Spike
 

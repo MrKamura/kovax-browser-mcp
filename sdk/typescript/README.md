@@ -72,5 +72,5 @@ There are no multi-session methods (`sessionNew` / `sessionList` / `sessionClose
 ## Requirements
 
 - Node.js 18+
-- `kovax-mcp` binary in PATH (or specify `binaryPath`)
-- Linux Servo build
+- `kovax-mcp` binary in PATH (or specify `binaryPath`) — Linux quality gate; Windows/macOS from CI Artifacts
+- Optional `env`: `{ KOVAX_SHOW_WINDOW: "1" }`, `KOVAX_CONFIG` for local-dev policy

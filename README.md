@@ -29,23 +29,29 @@ Embeds **Servo** (no Chrome). One process = one cookie jar (**single-agent**). C
 
 ## Download
 
-Supported quality-gate target is **Linux x86_64** (Servo). CI workflow **Artifacts** also builds native Windows (MSVC) and macOS (aarch64) binaries when possible and uploads them from the Actions run (no GitHub Release needed). See [`docs/build-from-source.md`](docs/build-from-source.md).
+Quality gate: **Linux x86_64**. CI workflow **Artifacts** also uploads native **Windows** (MSVC + ANGLE DLLs) and **macOS aarch64** binaries from the Actions run (no GitHub Release required).
+
+```bash
+# Linux / macOS
+./scripts/download-ci-build.sh
+
+# Windows (PowerShell)
+pwsh scripts/download-ci-build.ps1
+```
+
+Or download the zip from the latest green **Artifacts** run on GitHub Actions. On Windows, keep `libEGL.dll` and `libGLESv2.dll` next to the `.exe`.
+
+Build from source: [`docs/build-from-source.md`](docs/build-from-source.md).
 
 ## Quick start
 
-Build the MCP server on Linux, then point your MCP client at the binary.
+### 1. Get a binary
 
-### 1. Build (Linux)
-
-```bash
-cargo build --release
-```
-
-Servo system packages are listed in [`docs/build-from-source.md`](docs/build-from-source.md).
+Build on Linux (`cargo build --release`) or install a CI artifact (scripts above).
 
 ### 2. Point the MCP client at the binary
 
-Use the full path to `target/release/kovax-mcp`. Restart the client. Tools such as `goto`, `snapshot`, `click`, and `fill` appear in the agent chat.
+Restart the client. Tools such as `goto`, `snapshot`, `click`, and `fill` appear in the agent chat.
 
 **Cursor / Claude Desktop** — project `.cursor/mcp.json`, or the client's MCP settings:
 
@@ -53,20 +59,10 @@ Use the full path to `target/release/kovax-mcp`. Restart the client. Tools such 
 {
   "mcpServers": {
     "kovax": {
-      "command": "/home/YOU/path/to/kovax-mcp/target/release/kovax-mcp"
-    }
-  }
-}
-```
-
-**Zed** — `~/.config/zed/settings.json` (Linux):
-
-```json
-{
-  "context_servers": {
-    "kovax": {
-      "command": "/home/YOU/path/to/kovax-mcp/target/release/kovax-mcp",
+      "command": "/home/YOU/.local/kovax-mcp/kovax-mcp",
       "env": {
+        "KOVAX_BACKEND": "servo",
+        "KOVAX_SHOW_WINDOW": "1",
         "RUST_LOG": "info"
       }
     }
@@ -74,9 +70,15 @@ Use the full path to `target/release/kovax-mcp`. Restart the client. Tools such 
 }
 ```
 
-See `examples/zed-settings.json` for a complete example.
+**Zed** — see [`examples/zed-settings-linux.json`](examples/zed-settings-linux.json) or Windows [`examples/zed-settings.json`](examples/zed-settings.json) (`KOVAX_SHOW_WINDOW`, optional `KOVAX_CONFIG` for local Vite).
 
-To build from source, see [`docs/build-from-source.md`](docs/build-from-source.md).
+### 3. Optional: see the page
+
+Default is offscreen. Set `KOVAX_SHOW_WINDOW=1` for a Servo OS window. Use `screenshot` if you only need a PNG in the agent.
+
+### 4. Optional: local HTTP (Vite)
+
+Defaults block `http://` and loopback. Copy [`examples/local-dev.toml`](examples/local-dev.toml) and set `KOVAX_CONFIG` to that path.
 
 ## Backend
 
@@ -84,6 +86,7 @@ Only **Servo** is supported (embedded engine, one cookie jar per process).
 
 ```bash
 KOVAX_BACKEND=servo kovax-mcp   # default; other values refuse to start
+KOVAX_SHOW_WINDOW=1 kovax-mcp   # visible window
 ```
 
 ## Docker
@@ -143,7 +146,7 @@ Token counts versus raw HTML and a screenshot workflow are in the table below. R
 - DNS rebinding is not prevented.
 - Redirects are checked after load (post-load / `NavigationRequest`). Scripts/images/XHR are not gated.
 - Content blocking applies to the `goto` URL only, not to subresources.
-- Supported build target is Linux x86_64 (Servo).
+- Quality gate is Linux x86_64; Windows/macOS come from CI Artifacts (Windows needs ANGLE DLLs beside the exe).
 
 Docs: [`architecture`](docs/architecture.md) · [`servo`](docs/servo-implementation.md) · [`build`](docs/build-from-source.md) · [`deploy`](docs/deployment.md) · [`comparison`](docs/COMPARISON.md).
 
@@ -330,7 +333,7 @@ Servo is the only backend.
 
 ## Try it before you install
 
-The server is listed on [Glama](https://glama.ai/mcp/servers/MrKamura/kovax-mcp). You can browse its tools and quality score there. For the current Servo path, build from source on Linux rather than relying on older Chrome-era release assets.
+The server is listed on [Glama](https://glama.ai/mcp/servers/MrKamura/kovax-mcp). You can browse its tools and quality score there. Prefer a fresh **Artifacts** CI binary (or a Linux source build) over older Chrome-era release assets.
 
 ## License
 
