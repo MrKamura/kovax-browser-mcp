@@ -11,9 +11,8 @@ use crate::policy::PolicyGuard;
 use async_trait::async_trait;
 use dpi::PhysicalSize;
 use servo::{
-    EventLoopWaker, JSValue, LoadStatus, NavigationRequest, RenderingContext, Servo,
-    ServoBuilder, SoftwareRenderingContext, WebView, WebViewBuilder, WebViewDelegate,
-    WindowRenderingContext,
+    EventLoopWaker, JSValue, LoadStatus, NavigationRequest, RenderingContext, Servo, ServoBuilder,
+    SoftwareRenderingContext, WebView, WebViewBuilder, WebViewDelegate, WindowRenderingContext,
 };
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -431,12 +430,7 @@ impl ApplicationHandler<WindowWake> for WindowApp {
         ));
     }
 
-    fn window_event(
-        &mut self,
-        event_loop: &ActiveEventLoop,
-        _id: WindowId,
-        event: WindowEvent,
-    ) {
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         match event {
             WindowEvent::CloseRequested => {
                 // Keep MCP alive — just hide the window.
@@ -457,7 +451,8 @@ impl ApplicationHandler<WindowWake> for WindowApp {
             WindowEvent::Resized(new_size) => {
                 if let Some(tab_id) = self.active.clone() {
                     if let Some(tab) = self.tabs.get(&tab_id) {
-                        tab.webview.resize(PhysicalSize::new(new_size.width, new_size.height));
+                        tab.webview
+                            .resize(PhysicalSize::new(new_size.width, new_size.height));
                     }
                 }
                 self.needs_redraw.set(true);
