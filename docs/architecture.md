@@ -79,6 +79,6 @@ Download: Actions **Artifacts** workflow, or `scripts/download-ci-build.sh` / `.
 3. ~~HTTP transport~~
 4. ~~Audit / rate limit / content block / cookies~~
 5. ~~Servo single-agent embed~~
-6. ~~Optional visible window~~ — removed in 1.1.2 (agent-only offscreen)
+6. ~~Optional visible window~~ — removed on master (agent-only offscreen; use slim 1.1.2 binary)
 7. ~~Native CI artifacts (Linux / Windows / macOS)~~
 8. Upstream Servo session jars (optional future) if multi-agent returns
