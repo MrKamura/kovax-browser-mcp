@@ -7,19 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
+Servo-only single-agent release with multi-platform binaries, optional visible window, and safer download guidance for Windows.
+
 ### Added
 
 - `KOVAX_SHOW_WINDOW=1` — optional visible Servo window (`winit` + `WindowRenderingContext`); default stays offscreen.
-- Windows Artifacts pack ships mozangle `libEGL.dll` / `libGLESv2.dll` next to the exe (`servo/no-wgl`).
-- `scripts/download-ci-build.sh` / `download-ci-build.ps1` install the latest successful Artifacts binary.
+- Windows release/artifact packs ship mozangle `libEGL.dll` / `libGLESv2.dll` next to the exe (`servo/no-wgl`).
+- CI **Artifacts** + **Release** builds for Linux x86_64, Windows MSVC, and macOS aarch64.
+- `scripts/download-ci-build.sh` / `download-ci-build.ps1` and release download helpers.
 - `examples/local-dev.toml` — permissive policy for local Vite (`allow_http` + loopback).
 - `benchmarks/servo_vs_chrome.py` — controlled latency/RSS vs Playwright Chromium.
+- GitHub Artifact Attestations on release assets; optional Azure Artifact Signing when configured.
+- [`docs/download-and-trust.md`](docs/download-and-trust.md) — Chrome Safe Browsing / SmartScreen guidance.
 
 ### Changed
 
-- **Breaking:** Servo is the only embedded backend (single-agent). One process shares one cookie jar. Linux x86_64 is the CI quality gate; Windows/macOS ship via **Artifacts**.
-- Docs, landing page, SDKs, Docker, `server.json`, and launch examples describe Servo-only + window mode + CI artifacts.
-- macOS Artifacts runner: `macos-15` + Homebrew `llvm@20` for `LIBCLANG_PATH`.
+- **Breaking vs 1.0 Chrome-era:** Servo is the only embedded backend (single-agent). One process shares one cookie jar. Linux x86_64 remains the CI quality gate.
+- Docs, landing page, SDKs, Docker, `server.json`, and launch examples describe Servo-only + window mode + CI/Release binaries.
+- Prefer **GitHub Releases** (not Actions artifact CDN links) for end-user Windows downloads.
+- macOS runner: `macos-15` + Homebrew `llvm@20` for `LIBCLANG_PATH`.
 
 ### Removed
 

@@ -29,19 +29,21 @@ Embeds **Servo** (no Chrome). One process = one cookie jar (**single-agent**). C
 
 ## Download
 
-Quality gate: **Linux x86_64**. CI workflow **Artifacts** also uploads native **Windows** (MSVC + ANGLE DLLs) and **macOS aarch64** binaries from the Actions run (no GitHub Release required).
+Quality gate: **Linux x86_64**. Tagged releases publish **Linux / Windows / macOS** binaries. Windows packs include ANGLE DLLs.
+
+**Prefer GitHub Releases** (not Actions artifact links) — Chrome Safe Browsing often blocks unsigned `.exe` zips from the Actions CDN. Details: [`docs/download-and-trust.md`](docs/download-and-trust.md).
 
 ```bash
-# Linux / macOS
-./scripts/download-ci-build.sh
+# After v1.1.0 is published — Linux / macOS
+./scripts/download-release.sh v1.1.0
 
-# Windows (PowerShell)
-pwsh scripts/download-ci-build.ps1
+# Windows (PowerShell) — bypasses Chrome download UI
+pwsh scripts/download-release.ps1 -Tag v1.1.0
 ```
 
-Or download the zip from the latest green **Artifacts** run on GitHub Actions. On Windows, keep `libEGL.dll` and `libGLESv2.dll` next to the `.exe`.
+Dev snapshots from CI (unsigned, may trip Chrome): `./scripts/download-ci-build.sh` / `download-ci-build.ps1`.
 
-Build from source: [`docs/build-from-source.md`](docs/build-from-source.md).
+On Windows, keep `libEGL.dll` and `libGLESv2.dll` next to the `.exe`. Build from source: [`docs/build-from-source.md`](docs/build-from-source.md).
 
 ## Quick start
 
@@ -148,7 +150,7 @@ Token counts versus raw HTML and a screenshot workflow are in the table below. R
 - Content blocking applies to the `goto` URL only, not to subresources.
 - Quality gate is Linux x86_64; Windows/macOS come from CI Artifacts (Windows needs ANGLE DLLs beside the exe).
 
-Docs: [`architecture`](docs/architecture.md) · [`servo`](docs/servo-implementation.md) · [`build`](docs/build-from-source.md) · [`deploy`](docs/deployment.md) · [`comparison`](docs/COMPARISON.md).
+Docs: [`architecture`](docs/architecture.md) · [`servo`](docs/servo-implementation.md) · [`build`](docs/build-from-source.md) · [`deploy`](docs/deployment.md) · [`download & trust`](docs/download-and-trust.md) · [`comparison`](docs/COMPARISON.md).
 
 ## How big an observation is
 

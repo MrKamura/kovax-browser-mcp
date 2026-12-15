@@ -2,7 +2,10 @@
 
 **Servo-only**, single-agent (one process = one cookie jar). Quality gate: **Linux x86_64**. CI workflow **Artifacts** also publishes native **Windows** (MSVC + ANGLE DLLs) and **macOS aarch64** binaries from Actions (no Release tag required).
 
-See [`build-from-source.md`](build-from-source.md) and [`scripts/download-ci-build.sh`](../scripts/download-ci-build.sh) / [`download-ci-build.ps1`](../scripts/download-ci-build.ps1).
+See [`build-from-source.md`](build-from-source.md), [`download-and-trust.md`](download-and-trust.md), and:
+
+- Releases: [`scripts/download-release.sh`](../scripts/download-release.sh) / [`download-release.ps1`](../scripts/download-release.ps1)
+- CI snapshots: [`scripts/download-ci-build.sh`](../scripts/download-ci-build.sh) / [`download-ci-build.ps1`](../scripts/download-ci-build.ps1)
 
 ## Local MCP (stdio)
 
