@@ -191,10 +191,18 @@ jobs:
       - name: Install LLVM and Homebrew deps
         run: |
           brew update
-          brew install cmake pkg-config llvm@20 || brew install llvm
+          brew install cmake pkg-config llvm@20
           brew install gstreamer gst-plugins-base gst-plugins-good || true
-          echo "LIBCLANG_PATH=$(brew --prefix llvm)/lib" >> "$GITHUB_ENV"
-          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          # llvm@20 is keg-only — do not use `brew --prefix llvm` (often empty / wrong).
+          LLVM_PREFIX="$(brew --prefix llvm@20)"
+          if [ ! -f "$LLVM_PREFIX/lib/libclang.dylib" ]; then
+            echo "libclang missing under $LLVM_PREFIX/lib"
+            ls -la "$LLVM_PREFIX/lib" || true
+            exit 1
+          fi
+          echo "LIBCLANG_PATH=$LLVM_PREFIX/lib" >> "$GITHUB_ENV"
+          echo "$LLVM_PREFIX/bin" >> "$GITHUB_PATH"
+          echo "Using LIBCLANG_PATH=$LLVM_PREFIX/lib"
 
       - name: Cache cargo
         uses: actions/cache@v5
