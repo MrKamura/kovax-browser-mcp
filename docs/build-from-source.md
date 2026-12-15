@@ -61,6 +61,7 @@ Without them Surfman panics with `egl function was not loaded`.
 Optional:
 
 ```bash
+cargo build --release --features window
 KOVAX_SHOW_WINDOW=1 ./target/release/kovax-mcp   # visible Servo window
 KOVAX_CONFIG=examples/local-dev.toml ./target/release/kovax-mcp  # local HTTP / loopback
 ```

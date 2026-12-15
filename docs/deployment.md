@@ -31,7 +31,9 @@ One process = one cookie jar. There are no multi-session tools.
 
 ### Visible window
 
-Default rendering is offscreen (`SoftwareRenderingContext`). Set `KOVAX_SHOW_WINDOW=1` for a `winit` OS window (`WindowRenderingContext`). Closing the window hides it; the MCP process keeps running.
+Default rendering is offscreen (`SoftwareRenderingContext`). Releases ship **slim** (no winit) and **window** (`*-window`, built with `--features window`) binaries.
+
+Set `KOVAX_SHOW_WINDOW=1` only with a **window** binary for a `winit` OS window (`WindowRenderingContext`). Closing the window hides it; the MCP process keeps running. Slim binaries log a warning and stay offscreen.
 
 ### Local Vite / HTTP
 

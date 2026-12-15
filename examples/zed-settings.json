@@ -1,14 +1,13 @@
 {
   "context_servers": {
     "kovax": {
-      "command": "C:/Users/YOU/.local/kovax-mcp/kovax-mcp.exe",
+      "command": "C:/Users/YOU/.local/kovax-mcp/kovax-mcp-1.1.1-windows-x86_64-window.exe",
       "timeout": 300,
       "env": {
         "KOVAX_BACKEND": "servo",
         "KOVAX_CONFIG": "C:/Users/YOU/.local/kovax-mcp/local.toml",
         "KOVAX_COOKIES_DIR": "C:/Users/YOU/.local/kovax-cookies",
         "KOVAX_SHOW_WINDOW": "1",
-        "LIBGL_ALWAYS_SOFTWARE": "1",
         "RUST_LOG": "info"
       }
     }

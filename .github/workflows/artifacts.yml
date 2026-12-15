@@ -53,15 +53,17 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-ubuntu2404-servo-artifact-
 
-      - name: Build release
-        run: cargo build --release
-
-      - name: Pack
+      - name: Build slim + window
         run: |
+          cargo build --release
           mkdir -p dist
           cp target/release/kovax-mcp "dist/${BIN_NAME}-linux-x86_64"
           chmod +x "dist/${BIN_NAME}-linux-x86_64"
+          cargo build --release --features window
+          cp target/release/kovax-mcp "dist/${BIN_NAME}-linux-x86_64-window"
+          chmod +x "dist/${BIN_NAME}-linux-x86_64-window"
           (cd dist && sha256sum "${BIN_NAME}-linux-x86_64" > "${BIN_NAME}-linux-x86_64.sha256")
+          (cd dist && sha256sum "${BIN_NAME}-linux-x86_64-window" > "${BIN_NAME}-linux-x86_64-window.sha256")
 
       - uses: actions/upload-artifact@v5
         with:
@@ -131,18 +133,18 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-win2022-servo-artifact-
 
-      - name: Build release
-        shell: pwsh
-        run: cargo build --release
-
-      - name: Pack
+      - name: Build slim + window and pack
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
+
+          cargo build --release
           Copy-Item target\release\kovax-mcp.exe "dist\${env:BIN_NAME}-windows-x86_64.exe"
 
+          cargo build --release --features window
+          Copy-Item target\release\kovax-mcp.exe "dist\${env:BIN_NAME}-windows-x86_64-window.exe"
+
           # Requires servo/no-wgl so mozangle builds ANGLE DLLs into OUT_DIR.
-          # Prefer a directory that has both DLLs from the same build (newest wins).
           $pairs = Get-ChildItem -Path target\release\build -Recurse -Filter libEGL.dll -ErrorAction SilentlyContinue |
             ForEach-Object {
               $dir = $_.Directory
@@ -165,9 +167,14 @@ jobs:
             Copy-Item (Join-Path $angleDir $dll) dist\ -Force
           }
 
-          Get-FileHash "dist\${env:BIN_NAME}-windows-x86_64.exe" -Algorithm SHA256 |
-            ForEach-Object { "$($_.Hash.ToLower())  ${env:BIN_NAME}-windows-x86_64.exe" } |
-            Set-Content -Encoding ascii "dist\${env:BIN_NAME}-windows-x86_64.exe.sha256"
+          foreach ($name in @(
+            "${env:BIN_NAME}-windows-x86_64.exe",
+            "${env:BIN_NAME}-windows-x86_64-window.exe"
+          )) {
+            Get-FileHash "dist\$name" -Algorithm SHA256 |
+              ForEach-Object { "$($_.Hash.ToLower())  $name" } |
+              Set-Content -Encoding ascii "dist\$name.sha256"
+          }
           Get-ChildItem dist | Format-Table Name, Length
 
       - uses: actions/upload-artifact@v5
@@ -215,15 +222,17 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-macos15-servo-artifact-
 
-      - name: Build release
-        run: cargo build --release
-
-      - name: Pack
+      - name: Build slim + window
         run: |
+          cargo build --release
           mkdir -p dist
           cp target/release/kovax-mcp "dist/${BIN_NAME}-macos-aarch64"
           chmod +x "dist/${BIN_NAME}-macos-aarch64"
+          cargo build --release --features window
+          cp target/release/kovax-mcp "dist/${BIN_NAME}-macos-aarch64-window"
+          chmod +x "dist/${BIN_NAME}-macos-aarch64-window"
           (cd dist && shasum -a 256 "${BIN_NAME}-macos-aarch64" > "${BIN_NAME}-macos-aarch64.sha256")
+          (cd dist && shasum -a 256 "${BIN_NAME}-macos-aarch64-window" > "${BIN_NAME}-macos-aarch64-window.sha256")
 
       - uses: actions/upload-artifact@v5
         with:

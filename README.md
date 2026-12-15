@@ -34,11 +34,14 @@ Quality gate: **Linux x86_64**. Tagged releases publish **Linux / Windows / macO
 **Prefer GitHub Releases** (not Actions artifact links) — Chrome Safe Browsing often blocks unsigned `.exe` zips from the Actions CDN. Details: [`docs/download-and-trust.md`](docs/download-and-trust.md).
 
 ```bash
-# After v1.1.0 is published — Linux / macOS
-./scripts/download-release.sh v1.1.0
+# After v1.1.1 is published — Linux / macOS (slim / offscreen)
+./scripts/download-release.sh v1.1.1
+# Visible window build:
+WINDOW=1 ./scripts/download-release.sh v1.1.1
 
 # Windows (PowerShell) — bypasses Chrome download UI
-pwsh scripts/download-release.ps1 -Tag v1.1.0
+pwsh scripts/download-release.ps1 -Tag v1.1.1
+pwsh scripts/download-release.ps1 -Tag v1.1.1 -Window
 ```
 
 Dev snapshots from CI (unsigned, may trip Chrome): `./scripts/download-ci-build.sh` / `download-ci-build.ps1`.
@@ -76,7 +79,7 @@ Restart the client. Tools such as `goto`, `snapshot`, `click`, and `fill` appear
 
 ### 3. Optional: see the page
 
-Default is offscreen. Set `KOVAX_SHOW_WINDOW=1` for a Servo OS window. Use `screenshot` if you only need a PNG in the agent.
+Default is offscreen. Releases ship **slim** (no winit) and **window** (`*-window`, `--features window`) binaries. Only the window build honors `KOVAX_SHOW_WINDOW=1`. Use `screenshot` if you only need a PNG in the agent.
 
 ### 4. Optional: local HTTP (Vite)
 
@@ -88,7 +91,7 @@ Only **Servo** is supported (embedded engine, one cookie jar per process).
 
 ```bash
 KOVAX_BACKEND=servo kovax-mcp   # default; other values refuse to start
-KOVAX_SHOW_WINDOW=1 kovax-mcp   # visible window
+KOVAX_SHOW_WINDOW=1 kovax-mcp   # needs --features window / *-window binary
 ```
 
 ## Docker
@@ -237,7 +240,7 @@ profile = "default"   # single-agent profile label
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `KOVAX_BACKEND` | `servo` | Must be `servo` (stub/cdp/firefox refuse to start) |
-| `KOVAX_SHOW_WINDOW` | off | `1` / `true` — open an OS window (`winit` + `WindowRenderingContext`) so you can see the page; default stays offscreen |
+| `KOVAX_SHOW_WINDOW` | off | `1` / `true` — OS window on **window** builds only (`*-window` / `--features window`); slim stays offscreen |
 | `KOVAX_TRANSPORT` | `stdio` | Transport: `stdio` or `http` |
 | `KOVAX_PORT` | `3000` | HTTP transport port |
 | `KOVAX_BIND` | `127.0.0.1` | HTTP transport bind address (loopback by default) |

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-15
+
+### Fixed
+
+- Windows: `KOVAX_SHOW_WINDOW=1` no longer panics — winit `EventLoop` on the Servo thread uses `with_any_thread(true)`.
+
+### Added
+
+- Cargo feature `window` (optional). Releases ship two binaries per platform:
+  - **slim** (default): offscreen only, no winit — slightly smaller.
+  - **window** (`*-window` / `--features window`): supports `KOVAX_SHOW_WINDOW=1`.
+
+### Changed
+
+- Slim builds ignore `KOVAX_SHOW_WINDOW` with a warning (rebuild/download the window variant).
+
 ## [1.1.0] - 2026-12-15
 
 Servo-only single-agent release with multi-platform binaries, optional visible window, and safer download guidance for Windows.

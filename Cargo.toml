@@ -1,6 +1,6 @@
 [package]
 name = "kovax-mcp"
-version = "1.1.0"
+version = "1.1.1"
 edition = "2021"
 description = "Agent-native Servo browser runtime (single-agent) exposed over MCP"
 license = "MIT"
@@ -16,6 +16,11 @@ path = "src/main.rs"
 
 [[example]]
 name = "servo_cookie_spike"
+
+[features]
+default = []
+# Visible OS window (`KOVAX_SHOW_WINDOW=1`). Slim releases omit this to drop winit.
+window = ["dep:winit"]
 
 [dependencies]
 anyhow = "1"
@@ -42,7 +47,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 url = "2"
-winit = "0.30"
+winit = { version = "0.30", optional = true }
 
 # Windows: build mozangle libEGL/libGLESv2 and prefer ANGLE over WGL (surfman LoadLibrary).
 [target.'cfg(windows)'.dependencies.servo]

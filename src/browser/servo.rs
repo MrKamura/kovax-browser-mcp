@@ -12,8 +12,10 @@ use async_trait::async_trait;
 use dpi::PhysicalSize;
 use servo::{
     EventLoopWaker, JSValue, LoadStatus, NavigationRequest, RenderingContext, Servo, ServoBuilder,
-    SoftwareRenderingContext, WebView, WebViewBuilder, WebViewDelegate, WindowRenderingContext,
+    SoftwareRenderingContext, WebView, WebViewBuilder, WebViewDelegate,
 };
+#[cfg(feature = "window")]
+use servo::WindowRenderingContext;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -23,10 +25,17 @@ use std::time::{Duration, Instant};
 use tokio::sync::{mpsc, oneshot};
 use url::Url;
 use uuid::Uuid;
+#[cfg(feature = "window")]
 use winit::application::ApplicationHandler;
+#[cfg(feature = "window")]
 use winit::event::WindowEvent;
+#[cfg(feature = "window")]
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
+#[cfg(all(feature = "window", target_os = "windows"))]
+use winit::platform::windows::EventLoopBuilderExtWindows;
+#[cfg(feature = "window")]
 use winit::raw_window_handle::{HasDisplayHandle, HasWindowHandle};
+#[cfg(feature = "window")]
 use winit::window::{Window, WindowId};
 
 const LOOP_BUDGET: Duration = Duration::from_secs(60);
@@ -131,11 +140,25 @@ impl WebViewDelegate for TabDelegate {
     }
 }
 
-fn show_window_enabled() -> bool {
+fn show_window_requested() -> bool {
     matches!(
         std::env::var("KOVAX_SHOW_WINDOW").as_deref(),
         Ok("1") | Ok("true") | Ok("TRUE") | Ok("yes") | Ok("YES")
     )
+}
+
+fn show_window_enabled() -> bool {
+    if !show_window_requested() {
+        return false;
+    }
+    if cfg!(feature = "window") {
+        true
+    } else {
+        tracing::warn!(
+            "KOVAX_SHOW_WINDOW set, but this binary is slim (no `--features window`); staying offscreen"
+        );
+        false
+    }
 }
 
 enum Cmd {
@@ -247,12 +270,15 @@ impl ServoBackend {
 }
 
 fn servo_thread(rx: mpsc::UnboundedReceiver<Cmd>, wake: Arc<WakeFlag>) {
+    #[cfg(feature = "window")]
     if show_window_enabled() {
         tracing::info!("KOVAX_SHOW_WINDOW enabled — opening Servo OS window");
         servo_thread_windowed(rx, wake);
-    } else {
-        servo_thread_software(rx, wake);
+        return;
     }
+    #[cfg(not(feature = "window"))]
+    let _ = show_window_enabled();
+    servo_thread_software(rx, wake);
 }
 
 fn servo_thread_software(mut rx: mpsc::UnboundedReceiver<Cmd>, wake: Arc<WakeFlag>) {
@@ -313,12 +339,15 @@ fn servo_thread_software(mut rx: mpsc::UnboundedReceiver<Cmd>, wake: Arc<WakeFla
     }
 }
 
+#[cfg(feature = "window")]
 #[derive(Debug)]
 struct WindowWake;
 
+#[cfg(feature = "window")]
 #[derive(Clone)]
 struct ProxyWaker(EventLoopProxy<WindowWake>);
 
+#[cfg(feature = "window")]
 impl EventLoopWaker for ProxyWaker {
     fn clone_box(&self) -> Box<dyn EventLoopWaker> {
         Box::new(self.clone())
@@ -329,6 +358,7 @@ impl EventLoopWaker for ProxyWaker {
     }
 }
 
+#[cfg(feature = "window")]
 struct WindowApp {
     rx: mpsc::UnboundedReceiver<Cmd>,
     wake: Arc<WakeFlag>,
@@ -342,6 +372,7 @@ struct WindowApp {
     active: Option<String>,
 }
 
+#[cfg(feature = "window")]
 impl WindowApp {
     fn pump(&mut self) {
         let (Some(servo), Some(ctx)) = (self.servo.as_ref(), self.ctx.clone()) else {
@@ -373,6 +404,7 @@ impl WindowApp {
     }
 }
 
+#[cfg(feature = "window")]
 impl ApplicationHandler<WindowWake> for WindowApp {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_some() {
@@ -473,8 +505,13 @@ impl ApplicationHandler<WindowWake> for WindowApp {
     }
 }
 
+#[cfg(feature = "window")]
 fn servo_thread_windowed(rx: mpsc::UnboundedReceiver<Cmd>, wake: Arc<WakeFlag>) {
-    let event_loop = match EventLoop::with_user_event().build() {
+    // Servo runs on a dedicated thread; Windows winit defaults forbid that.
+    let mut builder = EventLoop::with_user_event();
+    #[cfg(target_os = "windows")]
+    builder.with_any_thread(true);
+    let event_loop = match builder.build() {
         Ok(el) => el,
         Err(e) => {
             tracing::error!("winit EventLoop failed: {e}; falling back to software");
