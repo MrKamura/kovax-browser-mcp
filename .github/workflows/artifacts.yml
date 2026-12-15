@@ -141,17 +141,28 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item target\release\kovax-mcp.exe "dist\${env:BIN_NAME}-windows-x86_64.exe"
 
-          # Surfman on Windows LoadLibraryA("libEGL.dll") — ship mozangle ANGLE next to the exe.
-          $egl = Get-ChildItem -Path target\release\build -Recurse -Filter libEGL.dll |
-            Select-Object -First 1
-          if (-not $egl) {
-            throw "libEGL.dll not found under target/release/build (mozangle OUT_DIR)"
+          # Requires servo/no-wgl so mozangle builds ANGLE DLLs into OUT_DIR.
+          # Prefer a directory that has both DLLs from the same build (newest wins).
+          $pairs = Get-ChildItem -Path target\release\build -Recurse -Filter libEGL.dll -ErrorAction SilentlyContinue |
+            ForEach-Object {
+              $dir = $_.Directory
+              $gles = Join-Path $dir.FullName "libGLESv2.dll"
+              if (Test-Path $gles) {
+                [pscustomobject]@{
+                  Dir = $dir.FullName
+                  Time = [Math]::Max($_.LastWriteTimeUtc.Ticks, (Get-Item $gles).LastWriteTimeUtc.Ticks)
+                }
+              }
+            } |
+            Sort-Object Time -Descending
+          if (-not $pairs) {
+            throw "libEGL.dll+libGLESv2.dll not found under target/release/build (enable servo/no-wgl)"
           }
-          $angleDir = $egl.Directory.FullName
+          $angleDir = $pairs[0].Dir
           Write-Host "ANGLE dir: $angleDir"
-          Get-ChildItem $angleDir -Filter *.dll | ForEach-Object {
-            Write-Host "staging $($_.Name)"
-            Copy-Item $_.FullName dist\ -Force
+          foreach ($dll in @("libEGL.dll", "libGLESv2.dll")) {
+            Write-Host "staging $dll"
+            Copy-Item (Join-Path $angleDir $dll) dist\ -Force
           }
 
           Get-FileHash "dist\${env:BIN_NAME}-windows-x86_64.exe" -Algorithm SHA256 |

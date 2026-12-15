@@ -31,6 +31,8 @@ cargo build --release
 
 Binary: `target/release/kovax-mcp`.
 
+On **Windows**, `servo/no-wgl` builds ANGLE (`libEGL.dll`, `libGLESv2.dll`) under `target/release/build/mozangle-*/out/`. Copy both next to the `.exe` (or use the Artifacts zip, which stages them). Without them Surfman panics with `egl function was not loaded`.
+
 ## Run
 
 ```bash

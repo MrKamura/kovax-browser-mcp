@@ -43,6 +43,11 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 url = "2"
 
+# Windows: build mozangle libEGL/libGLESv2 and prefer ANGLE over WGL (surfman LoadLibrary).
+[target.'cfg(windows)'.dependencies.servo]
+version = "0.1.0"
+features = ["no-wgl"]
+
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
