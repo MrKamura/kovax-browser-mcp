@@ -6,7 +6,7 @@
 //! One Servo process, two WebViews on the same origin. Sets `document.cookie`
 //! in the first and reads it from the second. Prints whether the cookie leaked.
 //!
-//! There is no per-session user-context API in servo 0.1.x; LEAKED is expected.
+//! There is no per-session user-context API in servo 0.9.0; LEAKED is expected.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
