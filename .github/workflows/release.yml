@@ -219,11 +219,8 @@ jobs:
 
   build-macos:
     name: Build (macOS aarch64 / Servo)
-    # Skip while GitHub hosted macos-arm64 capacity is broken (jobs cancelled / never acquired).
-    if: false
     runs-on: macos-15
     timeout-minutes: 180
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v5
 
@@ -268,8 +265,7 @@ jobs:
 
   create-release:
     name: Create GitHub Release
-    # macOS job is skipped (if: false); only Linux + Windows gate the release.
-    needs: [build-linux, build-windows]
+    needs: [build-linux, build-windows, build-macos]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
