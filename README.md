@@ -3,7 +3,7 @@
 [![M8ven Score](https://m8ven.ai/badge/mcp/mrkamura-kovax-mcp-84v8ad?v=02227eb3ade8463397289ae1d12d7b36)](https://m8ven.ai/mcp/mrkamura-kovax-mcp-84v8ad?s=readme)
 [![Listed on Best MCP](https://bestmcp.it/badge/github/MrKamura/kovax-mcp.svg)](https://bestmcp.it/browser-automation/kovax/?utm_source=github&utm_medium=readme_badge&utm_campaign=badge)
 
-![Kovax MCP 1.1.0 — Servo architecture and advantages](./docs-site/cover.jpg)
+![Kovax MCP — Servo, offscreen, single-agent](./docs-site/cover.jpg)
 
 **[mrkamura.github.io/kovax-mcp](https://mrkamura.github.io/kovax-mcp)** — Landing page & docs
 
@@ -34,7 +34,7 @@ Quality gate: **Linux x86_64**. Tagged releases publish **Linux / Windows / macO
 **Prefer GitHub Releases** (not Actions artifact links) — Chrome Safe Browsing often blocks unsigned `.exe` zips from the Actions CDN. Details: [`docs/download-and-trust.md`](docs/download-and-trust.md).
 
 ```bash
-# After v1.1.3 is published — Linux / macOS (offscreen)
+# Linux or macOS
 ./scripts/download-release.sh v1.1.3
 
 # Windows (PowerShell) — bypasses Chrome download UI
@@ -146,7 +146,7 @@ Token counts versus raw HTML and a screenshot workflow are in the table below. R
 - DNS rebinding is not prevented.
 - Redirects are checked after load (post-load / `NavigationRequest`). Scripts/images/XHR are not gated.
 - Content blocking applies to the `goto` URL only, not to subresources.
-- Quality gate is Linux x86_64; Windows/macOS come from CI Artifacts (Windows needs ANGLE DLLs beside the exe).
+- Quality gate is Linux x86_64. Windows and macOS ship in GitHub Releases and CI Artifacts (Windows needs ANGLE DLLs beside the exe).
 
 Docs: [`architecture`](docs/architecture.md) · [`servo`](docs/servo-implementation.md) · [`build`](docs/build-from-source.md) · [`deploy`](docs/deployment.md) · [`download & trust`](docs/download-and-trust.md) · [`comparison`](docs/COMPARISON.md).
 

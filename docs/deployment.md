@@ -1,6 +1,6 @@
 # Deployment
 
-**Servo-only**, single-agent (one process = one cookie jar). Quality gate: **Linux x86_64**. CI workflow **Artifacts** also publishes native **Windows** (MSVC + ANGLE DLLs) and **macOS aarch64** binaries from Actions (no Release tag required).
+**Servo-only**, single-agent (one process = one cookie jar), always offscreen. Quality gate: **Linux x86_64**. Tagged **Releases** and the **Artifacts** workflow both publish native Linux x86_64, Windows (MSVC + ANGLE DLLs), and macOS aarch64. One binary per platform.
 
 See [`build-from-source.md`](build-from-source.md), [`download-and-trust.md`](download-and-trust.md), and:
 
@@ -76,7 +76,7 @@ KOVAX_HTTP_TOKEN=$token docker compose up --build
 | `LIBGL_ALWAYS_SOFTWARE` | — | Useful on CI / weak GPUs |
 | `RUST_LOG` | `info` | Log level |
 
-Removed: `KOVAX_BACKEND=stub` / `cdp` / `firefox`, `KOVAX_CDP_URL`, `KOVAX_PROXY`, `KOVAX_HEADLESS`.
+Removed: `KOVAX_BACKEND=stub` / `cdp` / `firefox`, `KOVAX_CDP_URL`, `KOVAX_PROXY`, `KOVAX_HEADLESS`, `KOVAX_SHOW_WINDOW`.
 
 ## Configuration file
 

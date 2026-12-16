@@ -130,7 +130,7 @@ Latency / RSS vs Playwright Chromium (optional): `python benchmarks/servo_vs_chr
 **Kovax MCP** provides:
 - Token-efficient observations (a11y tree + markdown vs screenshots)
 - Navigation rejection for private/loopback/link-local hosts with DNS validation
-- Servo embed (single-agent; one process / one cookie jar); optional visible window
+- Servo embed (single-agent; one process / one cookie jar); always offscreen (`screenshot` for PNGs)
 - Native CI artifacts for Linux, Windows (+ ANGLE), and macOS aarch64
 - HTTP transport with bearer token auth and health probes
 - Opt-in audit, rate limits, content blocking, and one-profile cookie persistence

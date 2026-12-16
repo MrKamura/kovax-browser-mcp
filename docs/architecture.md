@@ -59,11 +59,13 @@ Redirect policy is post-load (and optional `NavigationRequest` pass-through).
 
 | Target | Role |
 |--------|------|
-| Linux x86_64 | Quality gate (`CI` workflow) |
-| Windows MSVC | Artifacts (+ ANGLE `libEGL` / `libGLESv2`) |
-| macOS aarch64 | Artifacts (`macos-15`, Homebrew `llvm@20`) |
+| Linux x86_64 | Quality gate (`CI`) and GitHub Release |
+| Windows MSVC | Release + Artifacts; ANGLE `libEGL` / `libGLESv2` beside the exe |
+| macOS aarch64 | Release + Artifacts (`macos-15`, Homebrew `llvm@20`) |
 
-Download: Actions **Artifacts** workflow, or `scripts/download-ci-build.sh` / `.ps1`.
+One offscreen binary per platform. No window build and no `KOVAX_SHOW_WINDOW`.
+
+Download: GitHub **Releases**, or Actions **Artifacts** via `scripts/download-release.sh` / `download-ci-build.sh` (and the `.ps1` variants).
 
 ## Design rules
 
