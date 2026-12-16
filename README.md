@@ -343,7 +343,7 @@ Servo is the only backend.
 
 ## Try it before you install
 
-The server is listed on [Glama](https://glama.ai/mcp/servers/MrKamura/kovax-mcp). You can browse its tools and quality score there. Prefer a fresh **Artifacts** CI binary (or a Linux source build) over older Chrome-era release assets.
+The server is listed on [Glama](https://glama.ai/mcp/servers/MrKamura/kovax-mcp). You can browse its tools and quality score there. Install the current GitHub Release rather than an Actions artifact.
 
 ## License
 

@@ -2,11 +2,33 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.MrKamura/kovax-mcp",
   "title": "Kovax",
-  "description": "Local MCP browser for agents. Embedded Servo (single-agent), offscreen rendering, a11y tree and refs, policy on navigation. CI artifacts for Linux, Windows, and macOS.",
+  "description": "Local MCP browser for agents. Embedded Servo, offscreen a11y tree, policy on navigation.",
   "repository": {
     "url": "https://github.com/MrKamura/kovax-mcp",
     "source": "github"
   },
   "version": "1.1.1",
-  "packages": []
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/MrKamura/kovax-mcp/releases/download/v1.1.1/kovax-mcp-1.1.1-windows-x86_64.exe",
+      "version": "1.1.1",
+      "fileSha256": "612f0f172885424905fd31bab2325d391d013bab0deb3e4951b070bdf8d2af30",
+      "transport": { "type": "stdio" }
+    },
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/MrKamura/kovax-mcp/releases/download/v1.1.1/kovax-mcp-1.1.1-linux-x86_64",
+      "version": "1.1.1",
+      "fileSha256": "59a8b2749403803bfcc62299b570ce53f0500122afb33edf90faf0a9abade37f",
+      "transport": { "type": "stdio" }
+    },
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/MrKamura/kovax-mcp/releases/download/v1.1.1/kovax-mcp-1.1.1-macos-aarch64",
+      "version": "1.1.1",
+      "fileSha256": "e7db03667af9ed6eff61bf1e207c6329cae90e6f766e972b9ecae5bc34585ec7",
+      "transport": { "type": "stdio" }
+    }
+  ]
 }
