@@ -139,7 +139,7 @@ Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
 | Policy on navigation | On by default | No | Basic filters | No |
 | Runs on your machine | Yes | Yes | No | Yes |
 
-Token counts versus raw HTML and a screenshot workflow are in the table below. Reproduce with `python benchmarks/token_benchmark.py`.
+A timed run against Playwright Chromium is in the table further down. The token table under it is a separate synthetic page, not that run.
 
 **Known limitations:**
 - Single-agent: one process shares one cookie jar (no multi-session isolation).
@@ -150,9 +150,20 @@ Token counts versus raw HTML and a screenshot workflow are in the table below. R
 
 Docs: [`architecture`](docs/architecture.md) · [`servo`](docs/servo-implementation.md) · [`build`](docs/build-from-source.md) · [`deploy`](docs/deployment.md) · [`download & trust`](docs/download-and-trust.md) · [`comparison`](docs/COMPARISON.md).
 
+## Measured against Playwright Chromium
+
+Windows, 16 Dec 2026. Five repeats of one URL, process already running. Figures are medians. Kovax observation is `snapshot`. Playwright 1.66 observation is `page.aria_snapshot(mode="ai")`. Model time is not included. Each cell is Kovax / Playwright.
+
+| Page | Open | Observe | Characters | RSS |
+|------|------|---------|------------|-----|
+| example.com | 34 ms / 13 ms | 20 ms / 23 ms | 118 / 1,189 | 125 / 197 MB |
+| news.ycombinator.com | 269 ms / 230 ms | 20 ms / 77 ms | 6,570 / 44,223 | 149 / 234 MB |
+
+Chromium opened both pages faster. On Hacker News the Kovax tree was 6.7× shorter (6,570 vs 44,223 characters) and was built faster (20 ms vs 77 ms). RSS was lower on both pages. Reproduce with `python benchmarks/servo_vs_chrome.py`.
+
 ## How big an observation is
 
-Same page, different formats. This is the token benchmark, not a latency comparison with another agent framework.
+Same synthetic page, different formats. This script does not open a live browser. Screenshot tokens are an estimate of 2,000 per image, not a measured PNG.
 
 <!-- BENCHMARK_RESULTS_START -->
 | Format | Tokens | vs Kovax a11y |

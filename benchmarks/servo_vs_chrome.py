@@ -275,19 +275,24 @@ def start_kovax(binary: str, port: int, token: str, cookies_dir: Path) -> subpro
     if sys.platform == "win32":
         creationflags = subprocess.CREATE_NEW_PROCESS_GROUP  # type: ignore[attr-defined]
 
+    # Drain logs to a file. A full stderr pipe deadlocks Servo while we wait on HTTP.
+    log_path = cookies_dir / "kovax-bench.log"
+    log_file = open(log_path, "w", encoding="utf-8", errors="replace")
     proc = subprocess.Popen(
         [binary],
         env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stdout=log_file,
+        stderr=subprocess.STDOUT,
         creationflags=creationflags,
     )
+    proc._kovax_log = log_file  # type: ignore[attr-defined]
     base = f"http://127.0.0.1:{port}"
     deadline = time.time() + 90
     while time.time() < deadline:
         if proc.poll() is not None:
-            err = (proc.stderr.read() if proc.stderr else b"").decode("utf-8", errors="replace")
-            raise RuntimeError(f"kovax exited early:\n{err}")
+            log_file.flush()
+            err = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
+            raise RuntimeError(f"kovax exited early:\n{err[-4000:]}")
         try:
             status, _, body = http_request(f"{base}/ready", timeout=2)
             if status == 200 and "ok" in body:
@@ -336,6 +341,9 @@ def run_kovax_leg(binary: str, url: str, runs: int, port: int) -> LegResult:
             proc.wait(timeout=10)
         except subprocess.TimeoutExpired:
             proc.kill()
+        log_file = getattr(proc, "_kovax_log", None)
+        if log_file:
+            log_file.close()
 
     return LegResult(
         name="kovax-servo",
@@ -347,6 +355,29 @@ def run_kovax_leg(binary: str, url: str, runs: int, port: int) -> LegResult:
         rss_mb_after=rss,
         notes="single process embed; RSS = process tree",
     )
+
+
+def chrome_tree_rss_mb(ancestor_pid: int) -> float:
+    """RSS of Chromium processes spawned under this benchmark, not the user's browser."""
+    try:
+        import psutil  # type: ignore
+
+        root = psutil.Process(ancestor_pid)
+        total = 0
+        for proc in root.children(recursive=True):
+            try:
+                name = proc.name().lower()
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+            if "chrome" not in name and "chromium" not in name:
+                continue
+            try:
+                total += proc.memory_info().rss
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass
+        return total / (1024 * 1024)
+    except Exception:
+        return 0.0
 
 
 def run_chrome_leg(url: str, runs: int) -> LegResult | None:
@@ -365,7 +396,6 @@ def run_chrome_leg(url: str, runs: int) -> LegResult | None:
         browser = p.chromium.launch(headless=True)
         context = browser.new_context()
         page = context.new_page()
-        browser_pid = browser.process.pid if browser.process else None
 
         for i in range(runs):
             t0 = time.perf_counter()
@@ -373,15 +403,11 @@ def run_chrome_leg(url: str, runs: int) -> LegResult | None:
             goto_ms.append((time.perf_counter() - t0) * 1000)
 
             t1 = time.perf_counter()
-            # Approximate "agent observation": accessibility snapshot as JSON.
-            snapshot = page.accessibility.snapshot()
-            text = json.dumps(snapshot, ensure_ascii=False) if snapshot else ""
+            # Agent observation: Playwright's AI aria snapshot (refs, no screenshots).
+            text = page.aria_snapshot(mode="ai") or ""
             observe_ms.append((time.perf_counter() - t1) * 1000)
             observe_chars.append(len(text))
-            if browser_pid:
-                rss.append(tree_rss_mb(browser_pid))
-            else:
-                rss.append(0.0)
+            rss.append(chrome_tree_rss_mb(os.getpid()))
             print(
                 f"  [chrome] run {i + 1}/{runs}: goto={goto_ms[-1]:.0f}ms "
                 f"a11y={observe_ms[-1]:.0f}ms rss={rss[-1]:.1f}MB"
@@ -398,7 +424,7 @@ def run_chrome_leg(url: str, runs: int) -> LegResult | None:
         observe_ms=observe_ms,
         observe_chars=observe_chars,
         rss_mb_after=rss,
-        notes="Playwright Chromium headless; observe = page.accessibility.snapshot JSON",
+        notes="Playwright Chromium headless; observe = page.aria_snapshot(mode=ai)",
     )
 
 

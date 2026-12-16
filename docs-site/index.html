@@ -218,6 +218,17 @@
     .highlight { color: var(--accent); font-weight: 600; }
     .benchmark-note { color: var(--muted); font-size: 0.88rem; margin-top: 12px; }
 
+    .chart { display: grid; gap: 22px; margin-bottom: 28px; }
+    .chart-group { display: grid; gap: 8px; }
+    .chart-page { color: var(--text); font-size: 0.95rem; }
+    .bar-row { display: grid; grid-template-columns: 11rem 1fr 5.5rem; gap: 10px; align-items: center; }
+    .bar-name { color: var(--muted); font-size: 0.88rem; }
+    .track { height: 14px; background: #0c0d0b; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+    .fill { height: 100%; border-radius: 999px; }
+    .fill.kovax { background: var(--accent); }
+    .fill.other { background: #6d7a72; }
+    .bar-val { font-family: "IBM Plex Mono", monospace; font-size: 0.82rem; text-align: right; }
+
     .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     pre {
       background: var(--code);
@@ -257,7 +268,8 @@
     .authors { margin-top: 10px; }
 
     @media (max-width: 800px) {
-      .facts, .loop, .split, .cards { grid-template-columns: 1fr; }
+      .facts, .loop, .split, .cards, .bar-row { grid-template-columns: 1fr; }
+      .bar-val { text-align: left; }
       .hero { padding-top: 40px; }
     }
   </style>
@@ -267,7 +279,7 @@
     <div class="nav-wrap">
       <a class="brand" href="#top">Kovax MCP</a>
       <nav class="nav-links">
-        <a href="#breakthrough" data-i18n="nav_diff">Breakthrough</a>
+        <a href="#measured" data-i18n="nav_diff">Measured</a>
         <a href="#loop" data-i18n="nav_loop">Loop</a>
         <a href="#security" data-i18n="nav_security">Security</a>
         <a href="#compare" data-i18n="nav_compare">Compare</a>
@@ -288,7 +300,7 @@
         <p class="eyebrow" data-i18n="eyebrow">Browser runtime for agents</p>
         <h1 data-i18n="hero_title">A browser the agent can afford to look at.</h1>
         <p class="lede" data-i18n="hero_lede" data-i18n-html="1">
-          Kovax is a local MCP server. The agent gets an accessibility tree and stable refs. In the token benchmark that tree is about <strong>12&times;</strong> smaller than a three-screenshot workflow. Policy runs on navigation. One Rust binary embeds Servo — one process, one cookie jar, offscreen. Releases for Linux, Windows, and macOS.
+          Kovax is a local MCP server. One Rust binary embeds Servo, offscreen, one cookie jar. On a live page the accessibility tree was several times shorter than Playwright's AI snapshot. Chromium still opened the page faster. Policy runs on navigation.
         </p>
         <img class="cover" src="cover.jpg" width="1584" height="672" alt="Kovax MCP: Servo, offscreen, single-agent" data-i18n="cover_alt" data-i18n-attr="alt">
         <div class="actions">
@@ -298,96 +310,83 @@
         </div>
         <div class="facts">
           <div class="fact">
-            <b data-i18n="fact1_title">12&times; smaller observation</b>
-            <span data-i18n="fact1_body">A11y tree versus a 3-screenshot workflow in the token benchmark: 495 vs 6,000. The 2,000 tokens per screenshot are the benchmark's estimate.</span>
+            <b data-i18n="fact1_title">6.7&times; shorter tree</b>
+            <span data-i18n="fact1_body">Hacker News, median of five warm runs: Kovax snapshot 6,570 characters, Playwright aria snapshot 44,223.</span>
           </div>
           <div class="fact">
-            <b data-i18n="fact2_title">Shorter refs</b>
-            <span data-i18n="fact2_body" data-i18n-html="1">The same benchmark counts a ref as about 4 characters and a bounding box as about 30. For 24 elements that is 96 vs 720 characters, not a measured price of a click.</span>
+            <b data-i18n="fact2_title">Less memory</b>
+            <span data-i18n="fact2_body">Same page, process-tree RSS: 149 MB versus 234 MB. example.com was 125 MB versus 197 MB.</span>
           </div>
           <div class="fact">
-            <b data-i18n="fact3_title">Policy on by default</b>
-            <span data-i18n="fact3_body">Private networks are blocked after DNS. A failed lookup is a denial. Single-agent: one process shares one cookie jar.</span>
+            <b data-i18n="fact3_title">Chromium opens faster</b>
+            <span data-i18n="fact3_body">Median goto on Hacker News was 230 ms for Chromium and 269 ms for Kovax. example.com was 13 ms versus 34 ms.</span>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="breakthrough">
+    <section id="measured">
       <div class="wrap">
-        <h2 data-i18n="diff_title">Observations, not pixels</h2>
-        <p class="sub" data-i18n="diff_sub">The token benchmark scores one synthetic page. A three-screenshot workflow is entered as 6,000 tokens, because each image is estimated at 2,000. The Kovax tree on that page is 495. The gap is the format of the observation.</p>
+        <h2 data-i18n="diff_title">What was measured</h2>
+        <p class="sub" data-i18n="diff_sub">Windows, 16 Dec 2026. Five repeats of the same URL, process already running. Bars are characters in the agent observation, each page scaled to its longer tree. Numbers in the table are medians. Kovax observation is <span class="mono">snapshot</span>. Playwright 1.66 is <span class="mono">page.aria_snapshot(mode="ai")</span>. Model time is not included.</p>
 
-        <div class="split" style="margin-bottom: 32px;">
-          <div class="panel off">
-            <h3 data-i18n="shot_title">Screenshot workflow</h3>
-            <ul>
-              <li data-i18n="shot_1" data-i18n-html="1"><strong>Capture, then coordinates, then click.</strong> The benchmark assumes 3 screenshots per page.</li>
-              <li data-i18n="shot_2" data-i18n-html="1"><strong>~2,000 image tokens</strong> per screenshot, a mid-range estimate for Claude and GPT-4o.</li>
-              <li data-i18n="shot_3" data-i18n-html="1"><strong>Coordinates name a pixel box.</strong> A layout shift makes that box point somewhere else.</li>
-              <li data-i18n="shot_4" data-i18n-html="1"><strong>Total in the benchmark: ~6,000 tokens</strong> for three screenshots.</li>
-            </ul>
+        <div class="chart" aria-label="Observation size">
+          <div class="chart-group">
+            <p class="chart-page">example.com</p>
+            <div class="bar-row">
+              <span class="bar-name">Kovax</span>
+              <div class="track"><div class="fill kovax" style="width: 9.9%"></div></div>
+              <span class="bar-val">118</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-name">Playwright Chromium</span>
+              <div class="track"><div class="fill other" style="width: 100%"></div></div>
+              <span class="bar-val">1,189</span>
+            </div>
           </div>
-          <div class="panel on">
-            <h3 data-i18n="kovax_flow_title">Kovax workflow</h3>
-            <ul>
-              <li data-i18n="kovax_flow_1" data-i18n-html="1"><strong>A11y tree, then a ref, then click.</strong> Text, not pixels.</li>
-              <li data-i18n="kovax_flow_2" data-i18n-html="1"><strong>~495 tokens</strong> for the accessibility tree on the benchmark page.</li>
-              <li data-i18n="kovax_flow_3" data-i18n-html="1"><strong>A ref names an element in the last snapshot.</strong> A new tree can assign new refs.</li>
-              <li data-i18n="kovax_flow_4" data-i18n-html="1"><strong>Markdown on that page: ~138 tokens.</strong> The short read, when the tree is more than needed.</li>
-            </ul>
+          <div class="chart-group">
+            <p class="chart-page">news.ycombinator.com</p>
+            <div class="bar-row">
+              <span class="bar-name">Kovax</span>
+              <div class="track"><div class="fill kovax" style="width: 14.9%"></div></div>
+              <span class="bar-val">6,570</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-name">Playwright Chromium</span>
+              <div class="track"><div class="fill other" style="width: 100%"></div></div>
+              <span class="bar-val">44,223</span>
+            </div>
           </div>
         </div>
 
-        <h3 class="section-h3" data-i18n="refs_title">How the benchmark counts a ref</h3>
-        <table style="margin-bottom: 32px;">
-          <thead>
-            <tr>
-              <th data-i18n="refs_h_metric">Metric</th>
-              <th data-i18n="refs_h_kovax">Kovax refs</th>
-              <th data-i18n="refs_h_coord">Coordinates (x, y, w, h)</th>
-              <th data-i18n="refs_h_ratio">Ratio</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td data-i18n="refs_r1">Per element</td>
-              <td data-i18n="refs_r1k">~4 characters</td>
-              <td data-i18n="refs_r1c">~30 characters</td>
-              <td class="check">7.5&times;</td>
-            </tr>
-            <tr>
-              <td data-i18n="refs_r2">24 interactive elements</td>
-              <td>96</td>
-              <td>720</td>
-              <td class="check">7.5&times;</td>
-            </tr>
-            <tr>
-              <td data-i18n="refs_r3">What it names</td>
-              <td class="check" data-i18n="refs_r3k">An element in the last snapshot</td>
-              <td class="cross" data-i18n="refs_r3c">A pixel box</td>
-              <td>&mdash;</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <h3 class="section-h3" data-i18n="bench_title">Token benchmark, one synthetic page</h3>
-        <!-- BENCHMARK_RESULTS_START -->
-      <div class="benchmark-table">
         <table>
           <thead>
-            <tr><th>Format</th><th>Tokens</th><th>vs Kovax</th></tr>
+            <tr>
+              <th data-i18n="meas_page">Page</th>
+              <th data-i18n="meas_open">Open</th>
+              <th data-i18n="meas_obs">Observe</th>
+              <th data-i18n="meas_chars">Characters</th>
+              <th data-i18n="meas_rss">RSS</th>
+            </tr>
           </thead>
           <tbody>
-            <tr><td>Kovax a11y tree</td><td>495</td><td>1.0x</td></tr>
-            <tr><td>Kovax markdown</td><td>138</td><td>0.3x</td></tr>
-            <tr><td>Raw HTML</td><td>2,496</td><td>5.0x</td></tr>
-            <tr><td>Screenshot × 3 (workflow)</td><td>6,000</td><td class="highlight">12.1x</td></tr>
+            <tr>
+              <td>example.com</td>
+              <td>34 ms / 13 ms</td>
+              <td>20 ms / 23 ms</td>
+              <td>118 / 1,189</td>
+              <td>125 / 197 MB</td>
+            </tr>
+            <tr>
+              <td>news.ycombinator.com</td>
+              <td>269 ms / 230 ms</td>
+              <td>20 ms / 77 ms</td>
+              <td>6,570 / 44,223</td>
+              <td>149 / 234 MB</td>
+            </tr>
           </tbody>
         </table>
-      </div>
-      <p class="benchmark-note">Auto-updated by CI · <a href="https://github.com/MrKamura/kovax-mcp/blob/master/benchmarks/README.md">Methodology</a></p>
-        <!-- BENCHMARK_RESULTS_END -->
+        <p class="benchmark-note" data-i18n="meas_note" data-i18n-html="1">Each cell is Kovax / Playwright Chromium. Chromium opened both pages faster. On Hacker News Kovax built the tree faster (20 ms vs 77 ms) and the tree was 6.7&times; shorter. Reproduce with <a href="https://github.com/MrKamura/kovax-mcp/blob/master/benchmarks/servo_vs_chrome.py">benchmarks/servo_vs_chrome.py</a>.</p>
       </div>
     </section>
 
@@ -444,7 +443,7 @@
         </div>
         <ul class="limits">
           <li data-i18n="lim_1" data-i18n-html="1">Final URL is re-checked after load. Scripts, images, and other subresources are not gated. A denied final URL is still sent to <span class="mono">about:blank</span>.</li>
-          <li data-i18n="lim_2">DNS rebinding is not prevented. Linux x86_64 is the quality gate; Windows and macOS ship from CI Artifacts (Windows needs ANGLE DLLs beside the exe).</li>
+          <li data-i18n="lim_2">DNS rebinding is not prevented. Linux x86_64 is the quality gate. Windows and macOS ship in Releases and CI Artifacts. Windows needs ANGLE DLLs beside the exe.</li>
           <li data-i18n="lim_3" data-i18n-html="1">Content blocking looks at the <span class="mono">goto</span> URL, not at images and scripts on the page.</li>
         </ul>
       </div>
@@ -515,7 +514,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
     <section id="compare">
       <div class="wrap">
         <h2 data-i18n="cmp_title">Where it sits</h2>
-        <p class="sub" data-i18n="cmp_sub" data-i18n-html="1">The token numbers above come from <span class="mono">python benchmarks/token_benchmark.py</span>. They compare formats on one synthetic page. Memory and speed multiples against these products are not cited here.</p>
+        <p class="sub" data-i18n="cmp_sub">The latency, size, and memory numbers above are Kovax against Playwright Chromium on two public pages. This table is the product shape, not that timing run.</p>
         <table>
           <thead>
             <tr>
@@ -637,7 +636,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
   <script>
     (function () {
       var ru = {
-        nav_diff: "Разница",
+        nav_diff: "Замер",
         nav_loop: "Цикл",
         nav_security: "Политика",
         nav_compare: "Сравнение",
@@ -645,19 +644,25 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         nav_start: "Запуск",
         eyebrow: "Браузер для агентов",
         hero_title: "Браузер, который агенту по карману.",
-        hero_lede: "Kovax — локальный MCP-сервер. Агент получает дерево доступности и стабильные ref. В бенчмарке токенов это дерево примерно в <strong>12 раз</strong> короче сценария из трёх скриншотов. Политика проверяет переход. Один бинарник на Rust встраивает Servo — один процесс, одна банка cookie, без окна. Релизы для Linux, Windows и macOS.",
+        hero_lede: "Kovax — локальный MCP-сервер. Один бинарник на Rust встраивает Servo, без окна, одна банка cookie. На живой странице дерево доступности было в несколько раз короче AI-снимка Playwright. Страницу быстрее открывал Chromium. Политика проверяет переход.",
         cover_alt: "Kovax MCP: Servo, offscreen, один агент",
         btn_download: "Скачать релизы",
         btn_run: "Запустить локально",
         btn_compare: "Читать сравнение",
-        fact1_title: "Наблюдение в 12 раз короче",
-        fact1_body: "Дерево доступности против сценария из 3 скриншотов в бенчмарке токенов: 495 против 6 000. 2 000 токенов на скриншот — оценка внутри этого бенчмарка.",
-        fact2_title: "Короткие ref",
-        fact2_body: "Тот же бенчмарк считает ref примерно в 4 символа, а рамку элемента — в 30. На 24 элемента это 96 против 720 символов, не измеренная цена клика.",
-        fact3_title: "Политика включена сразу",
-        fact3_body: "Частные сети отсекаются после DNS. Если имя не резолвится, переход запрещён. Single-agent: один процесс делит одну банку cookie.",
-        diff_title: "Текст, не пиксели",
-        diff_sub: "Бенчмарк токенов считает одну синтетическую страницу. Сценарий из трёх скриншотов записан как 6 000 токенов: каждая картинка оценена в 2 000. Дерево Kovax на этой странице — 495. Разница в формате наблюдения.",
+        fact1_title: "Дерево в 6,7 раза короче",
+        fact1_body: "Hacker News, медиана пяти прогретых заходов: snapshot Kovax 6 570 символов, aria-снимок Playwright 44 223.",
+        fact2_title: "Меньше памяти",
+        fact2_body: "Та же страница, RSS дерева процессов: 149 МБ против 234 МБ. На example.com было 125 МБ против 197 МБ.",
+        fact3_title: "Chromium открывает быстрее",
+        fact3_body: "Медиана goto на Hacker News: 230 мс у Chromium и 269 мс у Kovax. На example.com 13 мс против 34 мс.",
+        diff_title: "Что измерено",
+        diff_sub: "Windows, 16 декабря 2026. Пять повторов одного адреса, процесс уже запущен. Столбики — символы наблюдения агента, каждая страница масштабирована к своему более длинному дереву. В таблице медианы. У Kovax это snapshot, у Playwright 1.66 — page.aria_snapshot(mode=\"ai\"). Время модели не входит.",
+        meas_page: "Страница",
+        meas_open: "Открытие",
+        meas_obs: "Наблюдение",
+        meas_chars: "Символы",
+        meas_rss: "RSS",
+        meas_note: "В каждой клетке Kovax / Playwright Chromium. Обе страницы быстрее открыл Chromium. На Hacker News Kovax быстрее собрал дерево (20 мс против 77 мс), и оно было в 6,7 раза короче. Повтор: <a href=\"https://github.com/MrKamura/kovax-mcp/blob/master/benchmarks/servo_vs_chrome.py\">benchmarks/servo_vs_chrome.py</a>.",
         shot_title: "Сценарий со скриншотами",
         shot_1: "<strong>Снимок, потом координаты, потом клик.</strong> Бенчмарк закладывает 3 скриншота на страницу.",
         shot_2: "<strong>~2 000 токенов картинки</strong> на скриншот, средняя оценка для Claude и GPT-4o.",
@@ -702,7 +707,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         sec_off_4: "<strong>Блокировка контента</strong> для доменов рекламы и трекеров.",
         sec_off_5: "<strong>Файлы cookie</strong>, чтобы один профиль снова вошёл после перезапуска.",
         lim_1: "Конечный URL проверяется после загрузки. Скрипты, картинки и прочие ресурсы не перехватываются. Если конечный адрес запрещён, вкладка всё равно уходит на <span class=\"mono\">about:blank</span>.",
-        lim_2: "DNS rebinding не закрыт. Quality gate — Linux x86_64; Windows и macOS — из CI Artifacts (на Windows рядом с exe нужны ANGLE DLL).",
+        lim_2: "DNS rebinding не закрыт. Quality gate — Linux x86_64. Windows и macOS есть в релизах и в CI Artifacts. На Windows рядом с exe нужны ANGLE DLL.",
         lim_3: "Блокировка контента смотрит на URL в <span class=\"mono\">goto</span>, не на картинки и скрипты страницы.",
         tools_title: "Инструменты",
         tools_sub: "Хост видит обычный список MCP. Cursor, Zed и Claude Desktop запускают бинарник. Отдельный SDK для этого не нужен.",
@@ -725,7 +730,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         start_http: "HTTP. Публичный адрес требует токен.",
         start_note: "<span class=\"mono\">GET /health</span> значит, что процесс жив. <span class=\"mono\">GET /ready</span> возвращает 503, когда бэкенд Servo нездоров. Бэкенд — только Servo. Multi-session инструменты удалены. На Windows рядом с exe лежат ANGLE DLL.",
         cmp_title: "Где это стоит",
-        cmp_sub: "Цифры токенов выше из <span class=\"mono\">python benchmarks/token_benchmark.py</span>. Они сравнивают форматы одной синтетической страницы. Кратности памяти и скорости против этих продуктов здесь не приводятся.",
+        cmp_sub: "Время, размер и память выше — это Kovax против Playwright Chromium на двух публичных страницах. Эта таблица про форму продукта, не про тот прогон.",
         cmp_shape: "Форма",
         cmp_shape_k: "Локальный MCP-бинарник",
         cmp_shape_b: "Библиотека на Python",
