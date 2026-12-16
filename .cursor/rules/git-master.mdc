@@ -1,0 +1,12 @@
+---
+description: Master only accepts a rebase from dev
+alwaysApply: true
+---
+
+# Master integration
+
+`master` is not a working branch. Do not commit, push, force-push, or merge directly into it.
+
+Integration into `master` happens only from `dev`, and only by rebase, so history stays linear. Do not use a merge commit or a squash for that step.
+
+Other work lands on `dev` first. A pull request into `master` from any other branch is not allowed.

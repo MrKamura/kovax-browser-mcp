@@ -20,7 +20,9 @@ Thumbs.db
 *.log
 
 # Agent / tooling
-.cursor/
+.cursor/*
+!.cursor/rules/
+!.cursor/rules/**
 agent-tools/
 
 # Local planning notes. Not published.
