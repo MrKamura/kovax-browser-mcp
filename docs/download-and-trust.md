@@ -19,9 +19,9 @@ Chrome Safe Browsing and SmartScreen do **not** read GitHub Attestations. Attest
 Prefer a **Release** asset, not an Actions “Artifacts” zip:
 
 ```powershell
-gh release download v1.1.1 -R MrKamura/kovax-mcp -p "*windows-x86_64.zip" -D "$env:USERPROFILE\.local\kovax-mcp-dl"
+gh release download v1.1.2 -R MrKamura/kovax-mcp -p "*windows-x86_64.zip" -D "$env:USERPROFILE\.local\kovax-mcp-dl"
 # Or:
-pwsh scripts/download-release.ps1 -Tag v1.1.1
+pwsh scripts/download-release.ps1 -Tag v1.1.2
 ```
 
 Verify:
@@ -36,7 +36,7 @@ Keep `libEGL.dll` and `libGLESv2.dll` next to the exe.
 Optional provenance (after attestations are enabled on the release workflow):
 
 ```powershell
-gh attestation verify .\kovax-mcp-1.1.1-windows-x86_64.exe -R MrKamura/kovax-mcp
+gh attestation verify .\kovax-mcp-1.1.2-windows-x86_64.exe -R MrKamura/kovax-mcp
 ```
 
 ## If Chrome already blocked the file

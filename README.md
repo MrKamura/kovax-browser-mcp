@@ -35,10 +35,10 @@ Quality gate: **Linux x86_64**. Tagged releases publish **Linux / Windows / macO
 
 ```bash
 # Linux or macOS
-./scripts/download-release.sh v1.1.1
+./scripts/download-release.sh v1.1.2
 
 # Windows (PowerShell) — bypasses Chrome download UI
-pwsh scripts/download-release.ps1 -Tag v1.1.1
+pwsh scripts/download-release.ps1 -Tag v1.1.2
 ```
 
 Dev snapshots from CI (unsigned, may trip Chrome): `./scripts/download-ci-build.sh` / `download-ci-build.ps1`.
@@ -152,7 +152,7 @@ Docs: [`architecture`](docs/architecture.md) · [`servo`](docs/servo-implementat
 
 ## Measured against Playwright Chromium
 
-Windows, 16 Dec 2026. Five repeats of one URL, process already running. Figures are medians. Kovax observation is `snapshot`. Playwright 1.66 observation is `page.aria_snapshot(mode="ai")`. Model time is not included. Each cell is Kovax / Playwright.
+Windows, 16 Dec 2026, Servo 0.1.4 (release 1.1.1). Not re-run on Servo 0.9.0. Five repeats of one URL, process already running. Figures are medians. Kovax observation is `snapshot`. Playwright 1.66 observation is `page.aria_snapshot(mode="ai")`. Model time is not included. Each cell is Kovax / Playwright.
 
 | Page | Open | Observe | Characters | RSS |
 |------|------|---------|------------|-----|

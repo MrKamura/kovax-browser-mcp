@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-17
+
+### Changed
+
+- Embedded Servo is 0.9.0 (was 0.1.4). Crate default features stay off, so the browser remains one process: no `multiprocess` and no `devtools`. Enabled features are `baked-in-resources`, `clipboard`, `js_jit`, `aws-lc-rs`, and `harfrust`. Windows also enables `no-wgl`.
+- The published Playwright medians are from Servo 0.1.4 and were not re-run on 0.9.0.
+
 ## [1.1.1] - 2026-12-16
 
 Agent-only offscreen Servo. One binary per platform.
