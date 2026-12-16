@@ -35,10 +35,10 @@ Quality gate: **Linux x86_64**. Tagged releases publish **Linux / Windows / macO
 
 ```bash
 # Linux or macOS
-./scripts/download-release.sh v1.1.3
+./scripts/download-release.sh v1.1.1
 
 # Windows (PowerShell) — bypasses Chrome download UI
-pwsh scripts/download-release.ps1 -Tag v1.1.3
+pwsh scripts/download-release.ps1 -Tag v1.1.1
 ```
 
 Dev snapshots from CI (unsigned, may trip Chrome): `./scripts/download-ci-build.sh` / `download-ci-build.ps1`.

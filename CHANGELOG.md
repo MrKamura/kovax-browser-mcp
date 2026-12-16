@@ -7,37 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.1.3] - 2026-12-16
+## [1.1.1] - 2026-12-16
+
+Agent-only offscreen Servo. One binary per platform.
 
 ### Removed
 
-- Optional visible OS window from the product and from releases: `KOVAX_SHOW_WINDOW`, Cargo feature `window`, and `winit`. One offscreen binary per platform only. Use the MCP `screenshot` tool for PNGs.
-
-## [1.1.2] - 2026-12-15
-
-### Fixed
-
-- Windowed mode: blank white window after navigate — paint during `notify_new_frame_ready`, `present()` after load (winit loop was nested in `wait_load`), and resize WebView to the OS window.
-
-### Added
-
-- Dual slim / window release assets (superseded in **1.1.3** — window variants removed).
-
-## [1.1.1] - 2026-12-15
-
-### Fixed
-
-- Windows: `KOVAX_SHOW_WINDOW=1` no longer panics — winit `EventLoop` on the Servo thread uses `with_any_thread(true)`.
-
-### Added
-
-- Cargo feature `window` (optional). Releases ship two binaries per platform:
-  - **slim** (default): offscreen only, no winit — slightly smaller.
-  - **window** (`*-window` / `--features window`): supports `KOVAX_SHOW_WINDOW=1`.
-
-### Changed
-
-- Slim builds ignore `KOVAX_SHOW_WINDOW` with a warning (rebuild/download the window variant).
+- Optional visible OS window: `KOVAX_SHOW_WINDOW`, Cargo feature `window`, and `winit`. Use the MCP `screenshot` tool for PNGs.
 
 ## [1.1.0] - 2026-12-15
 

@@ -81,6 +81,6 @@ Download: GitHub **Releases**, or Actions **Artifacts** via `scripts/download-re
 3. ~~HTTP transport~~
 4. ~~Audit / rate limit / content block / cookies~~
 5. ~~Servo single-agent embed~~
-6. ~~Optional visible window~~ — removed in 1.1.3 (agent-only offscreen; one binary per platform)
+6. ~~Optional visible window~~ — removed in 1.1.1 (agent-only offscreen; one binary per platform)
 7. ~~Native CI artifacts (Linux / Windows / macOS)~~
 8. Upstream Servo session jars (optional future) if multi-agent returns
