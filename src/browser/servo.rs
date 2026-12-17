@@ -849,10 +849,10 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
                 return;
             }
             let dir_json = serde_json::to_string(&direction).unwrap_or_else(|_| "\"down\"".into());
-            let amount_json = match amount {
-                Some(a) if a > 0 => a.to_string(),
-                _ => "0".to_string(),
-            };
+            let amount_json = amount
+                .filter(|a| *a > 0)
+                .map(|a| a.to_string())
+                .unwrap_or_else(|| "0".to_string());
             let js = format!(
                 r#"
                 (() => {{
