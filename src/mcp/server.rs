@@ -758,7 +758,7 @@ impl KovaxServer {
         match self.runtime.new_tab(url.as_ref().map(|u| u.as_str())).await {
             Ok(info) => {
                 // Post-check the landed URL (redirects are not pre-gated).
-                if let Err(err) = self
+                if let Err(_) = self
                     .runtime
                     .policy()
                     .check_navigation_resolved(&info.url)
