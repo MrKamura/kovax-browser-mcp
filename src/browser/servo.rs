@@ -144,6 +144,41 @@ enum Cmd {
         text: String,
         resp: oneshot::Sender<Result<()>>,
     },
+    Back {
+        tab_id: String,
+        resp: oneshot::Sender<Result<NavigateResult>>,
+    },
+    Forward {
+        tab_id: String,
+        resp: oneshot::Sender<Result<NavigateResult>>,
+    },
+    Reload {
+        tab_id: String,
+        resp: oneshot::Sender<Result<NavigateResult>>,
+    },
+    Scroll {
+        tab_id: String,
+        direction: String,
+        amount: Option<i64>,
+        resp: oneshot::Sender<Result<()>>,
+    },
+    Hover {
+        tab_id: String,
+        ref_id: String,
+        resp: oneshot::Sender<Result<()>>,
+    },
+    SelectOption {
+        tab_id: String,
+        ref_id: String,
+        value: String,
+        resp: oneshot::Sender<Result<()>>,
+    },
+    PressKey {
+        tab_id: String,
+        key: String,
+        ref_id: Option<String>,
+        resp: oneshot::Sender<Result<()>>,
+    },
     CreateTab {
         url: Option<String>,
         resp: oneshot::Sender<Result<TabInfo>>,
@@ -224,6 +259,22 @@ impl ServoBackend {
         resp_rx
             .await
             .map_err(|_| KovaxError::Backend("Servo thread dropped response".into()))?
+    }
+
+    /// Post-load policy check shared by navigate/back/forward/reload. On a
+    /// denied final URL the tab is sent to `about:blank` and the error returned.
+    async fn post_nav_check(&self, tab_id: &str, result: NavigateResult) -> Result<NavigateResult> {
+        if let Err(err) = self.policy.check_navigation_resolved(&result.url).await {
+            let _ = self
+                .send(|resp| Cmd::Navigate {
+                    tab_id: tab_id.into(),
+                    url: "about:blank".into(),
+                    resp,
+                })
+                .await;
+            return Err(err);
+        }
+        Ok(result)
     }
 }
 
@@ -695,6 +746,336 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
                 }
             }
         }
+        Cmd::Back { tab_id, resp } => {
+            let Some(tab) = tabs.get_mut(&tab_id) else {
+                let _ = resp.send(Err(KovaxError::TabNotFound(tab_id)));
+                return;
+            };
+            // history.length includes the current entry; <= 1 means nothing to go back to.
+            match eval_js(servo, wake, &tab.webview, "history.length > 1") {
+                Ok(JSValue::Boolean(false)) => {
+                    let _ = resp.send(Err(KovaxError::Navigation(
+                        "no history entry to go back to".into(),
+                    )));
+                    return;
+                }
+                Err(e) => {
+                    let _ = resp.send(Err(e));
+                    return;
+                }
+                _ => {}
+            }
+            tab.delegate.load_status.set(LoadStatus::Started);
+            let _ = eval_js(servo, wake, &tab.webview, "history.back()");
+            wait_load(servo, wake, &tab.delegate);
+            tab.url = tab.delegate.url.borrow().clone();
+            tab.title = tab.delegate.title.borrow().clone();
+            let _ = resp.send(Ok(NavigateResult {
+                url: tab.url.clone(),
+                title: tab.title.clone(),
+                status: 200,
+            }));
+        }
+        Cmd::Forward { tab_id, resp } => {
+            let Some(tab) = tabs.get_mut(&tab_id) else {
+                let _ = resp.send(Err(KovaxError::TabNotFound(tab_id)));
+                return;
+            };
+            tab.delegate.load_status.set(LoadStatus::Started);
+            let _ = eval_js(servo, wake, &tab.webview, "history.forward()");
+            wait_load(servo, wake, &tab.delegate);
+            tab.url = tab.delegate.url.borrow().clone();
+            tab.title = tab.delegate.title.borrow().clone();
+            let _ = resp.send(Ok(NavigateResult {
+                url: tab.url.clone(),
+                title: tab.title.clone(),
+                status: 200,
+            }));
+        }
+        Cmd::Reload { tab_id, resp } => {
+            let Some(tab) = tabs.get_mut(&tab_id) else {
+                let _ = resp.send(Err(KovaxError::TabNotFound(tab_id)));
+                return;
+            };
+            tab.delegate.load_status.set(LoadStatus::Started);
+            let _ = eval_js(servo, wake, &tab.webview, "location.reload()");
+            wait_load(servo, wake, &tab.delegate);
+            tab.url = tab.delegate.url.borrow().clone();
+            tab.title = tab.delegate.title.borrow().clone();
+            let _ = resp.send(Ok(NavigateResult {
+                url: tab.url.clone(),
+                title: tab.title.clone(),
+                status: 200,
+            }));
+        }
+        Cmd::Scroll {
+            tab_id,
+            direction,
+            amount,
+            resp,
+        } => {
+            let Some(tab) = tabs.get(&tab_id) else {
+                let _ = resp.send(Err(KovaxError::TabNotFound(tab_id)));
+                return;
+            };
+            if !matches!(
+                direction.as_str(),
+                "up" | "down" | "left" | "right" | "top" | "bottom"
+            ) {
+                let _ = resp.send(Err(KovaxError::InvalidArgument(format!(
+                    "invalid scroll direction: {direction} (use up|down|left|right|top|bottom)"
+                ))));
+                return;
+            }
+            let dir_json = serde_json::to_string(&direction).unwrap_or_else(|_| "\"down\"".into());
+            let amount_json = match amount {
+                Some(a) if a > 0 => a.to_string(),
+                _ => "0".to_string(),
+            };
+            let js = format!(
+                r#"
+                (() => {{
+                    const dir = {dir};
+                    const amount = {amount};
+                    const vh = window.innerHeight || 800;
+                    const vw = window.innerWidth || 600;
+                    if (dir === 'top') {{ window.scrollTo(0, 0); return 'ok'; }}
+                    if (dir === 'bottom') {{ window.scrollTo(0, document.documentElement.scrollHeight); return 'ok'; }}
+                    let dx = 0, dy = 0;
+                    if (dir === 'left') dx = -(amount > 0 ? amount : vw);
+                    else if (dir === 'right') dx = amount > 0 ? amount : vw;
+                    else if (dir === 'up') dy = -(amount > 0 ? amount : vh);
+                    else dy = amount > 0 ? amount : vh;
+                    window.scrollBy(dx, dy);
+                    return 'ok';
+                }})()
+                "#,
+                dir = dir_json,
+                amount = amount_json
+            );
+            match eval_js(servo, wake, &tab.webview, &js) {
+                Ok(JSValue::String(s)) if s == "ok" => {
+                    let _ = resp.send(Ok(()));
+                }
+                Ok(_) => {
+                    let _ = resp.send(Err(KovaxError::Backend(
+                        "scroll: unexpected JS result".into(),
+                    )));
+                }
+                Err(e) => {
+                    let _ = resp.send(Err(e));
+                }
+            }
+        }
+        Cmd::Hover {
+            tab_id,
+            ref_id,
+            resp,
+        } => {
+            let Some(tab) = tabs.get(&tab_id) else {
+                let _ = resp.send(Err(KovaxError::TabNotFound(tab_id)));
+                return;
+            };
+            if !tab.roles.contains_key(&ref_id) {
+                let _ = resp.send(Err(KovaxError::RefNotFound(ref_id)));
+                return;
+            }
+            let ref_num: usize = match ref_id.trim_start_matches('e').parse() {
+                Ok(n) => n,
+                Err(_) => {
+                    let _ = resp.send(Err(KovaxError::InvalidArgument(format!(
+                        "invalid ref: {ref_id}"
+                    ))));
+                    return;
+                }
+            };
+            let js = format!(
+                r#"
+                (() => {{
+                    const selectors = 'a, button, input, textarea, select, [role], [onclick], [tabindex]';
+                    const els = [...document.querySelectorAll(selectors)].filter(el => {{
+                        const rect = el.getBoundingClientRect();
+                        return rect.width > 0 && rect.height > 0;
+                    }});
+                    const el = els[{idx}];
+                    if (!el) return 'missing';
+                    el.dispatchEvent(new MouseEvent('mouseover', {{ bubbles: true, cancelable: true }}));
+                    el.dispatchEvent(new MouseEvent('mouseenter', {{ bubbles: false, cancelable: true }}));
+                    el.dispatchEvent(new MouseEvent('mousemove', {{ bubbles: true, cancelable: true }}));
+                    return 'ok';
+                }})()
+                "#,
+                idx = ref_num - 1
+            );
+            match eval_js(servo, wake, &tab.webview, &js) {
+                Ok(JSValue::String(s)) if s == "ok" => {
+                    let _ = resp.send(Ok(()));
+                }
+                Ok(_) => {
+                    let _ = resp.send(Err(KovaxError::RefNotFound(ref_id)));
+                }
+                Err(e) => {
+                    let _ = resp.send(Err(e));
+                }
+            }
+        }
+        Cmd::SelectOption {
+            tab_id,
+            ref_id,
+            value,
+            resp,
+        } => {
+            let Some(tab) = tabs.get(&tab_id) else {
+                let _ = resp.send(Err(KovaxError::TabNotFound(tab_id)));
+                return;
+            };
+            let role = match tab.roles.get(&ref_id) {
+                Some(r) => r.as_str(),
+                None => {
+                    let _ = resp.send(Err(KovaxError::RefNotFound(ref_id)));
+                    return;
+                }
+            };
+            if role != "select" {
+                let _ = resp.send(Err(KovaxError::InvalidArgument(format!(
+                    "ref `{ref_id}` role `{role}` is not a select element"
+                ))));
+                return;
+            }
+            let ref_num: usize = match ref_id.trim_start_matches('e').parse() {
+                Ok(n) => n,
+                Err(_) => {
+                    let _ = resp.send(Err(KovaxError::InvalidArgument(format!(
+                        "invalid ref: {ref_id}"
+                    ))));
+                    return;
+                }
+            };
+            let value_json = serde_json::to_string(&value).unwrap_or_else(|_| "\"\"".into());
+            let js = format!(
+                r#"
+                (() => {{
+                    const selectors = 'a, button, input, textarea, select, [role], [onclick], [tabindex]';
+                    const els = [...document.querySelectorAll(selectors)].filter(el => {{
+                        const rect = el.getBoundingClientRect();
+                        return rect.width > 0 && rect.height > 0;
+                    }});
+                    const el = els[{idx}];
+                    if (!el) return 'missing';
+                    if (el.tagName !== 'SELECT') return 'not-select';
+                    const target = {value};
+                    let found = false;
+                    for (const opt of el.options) {{
+                        if (opt.value === target || opt.text.trim() === target) {{
+                            el.value = opt.value;
+                            found = true;
+                            break;
+                        }}
+                    }}
+                    if (!found) return 'no-option';
+                    el.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                    el.dispatchEvent(new Event('change', {{ bubbles: true }}));
+                    return 'ok';
+                }})()
+                "#,
+                idx = ref_num - 1,
+                value = value_json
+            );
+            match eval_js(servo, wake, &tab.webview, &js) {
+                Ok(JSValue::String(s)) if s == "ok" => {
+                    let _ = resp.send(Ok(()));
+                }
+                Ok(JSValue::String(s)) if s == "not-select" => {
+                    let _ = resp.send(Err(KovaxError::InvalidArgument(format!(
+                        "ref `{ref_id}` is not a <select> element"
+                    ))));
+                }
+                Ok(JSValue::String(s)) if s == "no-option" => {
+                    let _ = resp.send(Err(KovaxError::InvalidArgument(format!(
+                        "no option matching `{value}` in select {ref_id}"
+                    ))));
+                }
+                Ok(_) => {
+                    let _ = resp.send(Err(KovaxError::RefNotFound(ref_id)));
+                }
+                Err(e) => {
+                    let _ = resp.send(Err(e));
+                }
+            }
+        }
+        Cmd::PressKey {
+            tab_id,
+            key,
+            ref_id,
+            resp,
+        } => {
+            let Some(tab) = tabs.get(&tab_id) else {
+                let _ = resp.send(Err(KovaxError::TabNotFound(tab_id)));
+                return;
+            };
+            if let Some(ref rid) = ref_id {
+                if !tab.roles.contains_key(rid) {
+                    let _ = resp.send(Err(KovaxError::RefNotFound(rid.clone())));
+                    return;
+                }
+            }
+            let key_json = serde_json::to_string(&key).unwrap_or_else(|_| "\"\"".into());
+            // Keep a copy for error reporting; `ref_id` is moved below.
+            let err_ref = ref_id.clone().unwrap_or_default();
+            // Target element: ref when given, otherwise the focused element.
+            let target_js = match ref_id {
+                Some(rid) => {
+                    let ref_num: usize = match rid.trim_start_matches('e').parse() {
+                        Ok(n) => n,
+                        Err(_) => {
+                            let _ = resp.send(Err(KovaxError::InvalidArgument(format!(
+                                "invalid ref: {rid}"
+                            ))));
+                            return;
+                        }
+                    };
+                    format!(
+                        r#"
+                        const selectors = 'a, button, input, textarea, select, [role], [onclick], [tabindex]';
+                        const els = [...document.querySelectorAll(selectors)].filter(el => {{
+                            const rect = el.getBoundingClientRect();
+                            return rect.width > 0 && rect.height > 0;
+                        }});
+                        const el = els[{idx}];
+                        if (!el) return 'missing';
+                        el.focus();
+                        "#,
+                        idx = ref_num - 1
+                    )
+                }
+                None => "const el = document.activeElement || document.body;".to_string(),
+            };
+            let js = format!(
+                r#"
+                (() => {{
+                    {target}
+                    const key = {key};
+                    const init = {{ key: key, bubbles: true, cancelable: true }};
+                    el.dispatchEvent(new KeyboardEvent('keydown', init));
+                    el.dispatchEvent(new KeyboardEvent('keyup', init));
+                    return 'ok';
+                }})()
+                "#,
+                target = target_js,
+                key = key_json
+            );
+            match eval_js(servo, wake, &tab.webview, &js) {
+                Ok(JSValue::String(s)) if s == "ok" => {
+                    let _ = resp.send(Ok(()));
+                }
+                Ok(_) => {
+                    let _ = resp.send(Err(KovaxError::RefNotFound(err_ref)));
+                }
+                Err(e) => {
+                    let _ = resp.send(Err(e));
+                }
+            }
+        }
         Cmd::Screenshot { tab_id, resp } => {
             let Some(tab) = tabs.get(&tab_id) else {
                 let _ = resp.send(Err(KovaxError::TabNotFound(tab_id)));
@@ -907,17 +1288,7 @@ impl BrowserBackend for ServoBackend {
                 resp,
             })
             .await?;
-        if let Err(err) = self.policy.check_navigation_resolved(&result.url).await {
-            let _ = self
-                .send(|resp| Cmd::Navigate {
-                    tab_id: tab_id.into(),
-                    url: "about:blank".into(),
-                    resp,
-                })
-                .await;
-            return Err(err);
-        }
-        Ok(result)
+        self.post_nav_check(tab_id, result).await
     }
 
     async fn snapshot(&self, tab_id: &str) -> Result<Snapshot> {
@@ -950,6 +1321,75 @@ impl BrowserBackend for ServoBackend {
             tab_id: tab_id.into(),
             ref_id: ref_id.into(),
             text: text.into(),
+            resp,
+        })
+        .await
+    }
+
+    async fn back(&self, tab_id: &str) -> Result<NavigateResult> {
+        let result = self
+            .send(|resp| Cmd::Back {
+                tab_id: tab_id.into(),
+                resp,
+            })
+            .await?;
+        self.post_nav_check(tab_id, result).await
+    }
+
+    async fn forward(&self, tab_id: &str) -> Result<NavigateResult> {
+        let result = self
+            .send(|resp| Cmd::Forward {
+                tab_id: tab_id.into(),
+                resp,
+            })
+            .await?;
+        self.post_nav_check(tab_id, result).await
+    }
+
+    async fn reload(&self, tab_id: &str) -> Result<NavigateResult> {
+        let result = self
+            .send(|resp| Cmd::Reload {
+                tab_id: tab_id.into(),
+                resp,
+            })
+            .await?;
+        self.post_nav_check(tab_id, result).await
+    }
+
+    async fn scroll(&self, tab_id: &str, direction: &str, amount: Option<i64>) -> Result<()> {
+        self.send(|resp| Cmd::Scroll {
+            tab_id: tab_id.into(),
+            direction: direction.into(),
+            amount,
+            resp,
+        })
+        .await
+    }
+
+    async fn hover(&self, tab_id: &str, ref_id: &str) -> Result<()> {
+        self.send(|resp| Cmd::Hover {
+            tab_id: tab_id.into(),
+            ref_id: ref_id.into(),
+            resp,
+        })
+        .await
+    }
+
+    async fn select_option(&self, tab_id: &str, ref_id: &str, value: &str) -> Result<()> {
+        self.send(|resp| Cmd::SelectOption {
+            tab_id: tab_id.into(),
+            ref_id: ref_id.into(),
+            value: value.into(),
+            resp,
+        })
+        .await
+    }
+
+    async fn press_key(&self, tab_id: &str, key: &str, ref_id: Option<&str>) -> Result<()> {
+        self.send(|resp| Cmd::PressKey {
+            tab_id: tab_id.into(),
+            key: key.into(),
+            ref_id: ref_id.map(|s| s.to_string()),
             resp,
         })
         .await

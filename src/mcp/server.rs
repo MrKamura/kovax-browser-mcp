@@ -78,6 +78,57 @@ pub struct ExtractParams {
     pub extractor: String,
 }
 
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct ScrollParams {
+    #[schemars(description = "Scroll direction: up, down, left, right, top, or bottom.")]
+    pub direction: String,
+    #[serde(default)]
+    #[schemars(
+        description = "Pixels to scroll. Omit to scroll by one viewport. Ignored for top/bottom."
+    )]
+    pub amount: Option<i64>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct HoverParams {
+    #[schemars(description = "Element ref from the last snapshot, for example e3.")]
+    pub ref_id: String,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct NewTabParams {
+    #[serde(default)]
+    #[schemars(
+        description = "Optional URL to open in the new tab (policy-checked). Omit for about:blank."
+    )]
+    pub url: Option<String>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct CloseTabParams {
+    #[schemars(description = "Tab id returned by tabs.")]
+    pub tab_id: String,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct SelectOptionParams {
+    #[schemars(description = "Ref of a select element from the last snapshot.")]
+    pub ref_id: String,
+    #[schemars(description = "Option value or visible text to select.")]
+    pub value: String,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct PressKeyParams {
+    #[schemars(
+        description = "Key to press, e.g. Enter, Tab, Escape, ArrowDown, ArrowUp, or a single character."
+    )]
+    pub key: String,
+    #[serde(default)]
+    #[schemars(description = "Optional element ref to target. Defaults to the focused element.")]
+    pub ref_id: Option<String>,
+}
+
 #[derive(Clone)]
 pub struct KovaxServer {
     runtime: Arc<BrowserRuntime>,
@@ -379,6 +430,388 @@ impl KovaxServer {
                 let duration = start.elapsed().as_millis() as u64;
                 self.audit
                     .log_error(RATE_KEY, "fill", &params.ref_id, &err.to_string(), duration);
+                Ok(tool_err(err))
+            }
+        }
+    }
+
+    #[tool(
+        description = "Go one step back in the active tab's history. Returns the landed url and title.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = true
+        )
+    )]
+    async fn back(&self) -> Result<CallToolResult, McpError> {
+        if let Err(err) = self.rate_limiter.check(RATE_KEY, "navigate") {
+            return Ok(tool_err(err));
+        }
+        let (backend, tab_id) = match self.runtime.require_active_tab().await {
+            Ok(v) => v,
+            Err(err) => return Ok(tool_err(err)),
+        };
+        let start = Instant::now();
+        match backend.back(&tab_id).await {
+            Ok(result) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit.log_ok(RATE_KEY, "back", &tab_id, duration);
+                json_ok(&result)
+            }
+            Err(err) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit
+                    .log_error(RATE_KEY, "back", &tab_id, &err.to_string(), duration);
+                Ok(tool_err(err))
+            }
+        }
+    }
+
+    #[tool(
+        description = "Go one step forward in the active tab's history. Returns the landed url and title.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = true
+        )
+    )]
+    async fn forward(&self) -> Result<CallToolResult, McpError> {
+        if let Err(err) = self.rate_limiter.check(RATE_KEY, "navigate") {
+            return Ok(tool_err(err));
+        }
+        let (backend, tab_id) = match self.runtime.require_active_tab().await {
+            Ok(v) => v,
+            Err(err) => return Ok(tool_err(err)),
+        };
+        let start = Instant::now();
+        match backend.forward(&tab_id).await {
+            Ok(result) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit.log_ok(RATE_KEY, "forward", &tab_id, duration);
+                json_ok(&result)
+            }
+            Err(err) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit
+                    .log_error(RATE_KEY, "forward", &tab_id, &err.to_string(), duration);
+                Ok(tool_err(err))
+            }
+        }
+    }
+
+    #[tool(
+        description = "Reload the active tab's current page. Returns the reloaded url and title.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        )
+    )]
+    async fn reload(&self) -> Result<CallToolResult, McpError> {
+        if let Err(err) = self.rate_limiter.check(RATE_KEY, "navigate") {
+            return Ok(tool_err(err));
+        }
+        let (backend, tab_id) = match self.runtime.require_active_tab().await {
+            Ok(v) => v,
+            Err(err) => return Ok(tool_err(err)),
+        };
+        let start = Instant::now();
+        match backend.reload(&tab_id).await {
+            Ok(result) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit.log_ok(RATE_KEY, "reload", &tab_id, duration);
+                json_ok(&result)
+            }
+            Err(err) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit
+                    .log_error(RATE_KEY, "reload", &tab_id, &err.to_string(), duration);
+                Ok(tool_err(err))
+            }
+        }
+    }
+
+    #[tool(
+        description = "Scroll the active page. direction: up, down, left, right, top, or bottom. amount is pixels (omit for one viewport).",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn scroll(
+        &self,
+        Parameters(params): Parameters<ScrollParams>,
+    ) -> Result<CallToolResult, McpError> {
+        let (backend, tab_id) = match self.runtime.require_active_tab().await {
+            Ok(v) => v,
+            Err(err) => return Ok(tool_err(err)),
+        };
+        let start = Instant::now();
+        match backend
+            .scroll(&tab_id, &params.direction, params.amount)
+            .await
+        {
+            Ok(()) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit
+                    .log_ok(RATE_KEY, "scroll", &params.direction, duration);
+                Ok(text_ok(format!("scrolled {}", params.direction)))
+            }
+            Err(err) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit.log_error(
+                    RATE_KEY,
+                    "scroll",
+                    &params.direction,
+                    &err.to_string(),
+                    duration,
+                );
+                Ok(tool_err(err))
+            }
+        }
+    }
+
+    #[tool(
+        description = "Hover over an element by ref from the last snapshot. Dispatches mouseover/mouseenter/mousemove events. Use to reveal menus or tooltips.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn hover(
+        &self,
+        Parameters(params): Parameters<HoverParams>,
+    ) -> Result<CallToolResult, McpError> {
+        let (backend, tab_id) = match self.runtime.require_active_tab().await {
+            Ok(v) => v,
+            Err(err) => return Ok(tool_err(err)),
+        };
+        let start = Instant::now();
+        match backend.hover(&tab_id, &params.ref_id).await {
+            Ok(()) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit
+                    .log_ok(RATE_KEY, "hover", &params.ref_id, duration);
+                Ok(text_ok(format!("hovered {}", params.ref_id)))
+            }
+            Err(err) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit.log_error(
+                    RATE_KEY,
+                    "hover",
+                    &params.ref_id,
+                    &err.to_string(),
+                    duration,
+                );
+                Ok(tool_err(err))
+            }
+        }
+    }
+
+    #[tool(
+        description = "Select an option in a select element by ref. value matches the option's value attribute or visible text. Fires input and change events.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn select_option(
+        &self,
+        Parameters(params): Parameters<SelectOptionParams>,
+    ) -> Result<CallToolResult, McpError> {
+        if let Err(err) = self.rate_limiter.check(RATE_KEY, "fill") {
+            return Ok(tool_err(err));
+        }
+        let (backend, tab_id) = match self.runtime.require_active_tab().await {
+            Ok(v) => v,
+            Err(err) => return Ok(tool_err(err)),
+        };
+        let start = Instant::now();
+        match backend
+            .select_option(&tab_id, &params.ref_id, &params.value)
+            .await
+        {
+            Ok(()) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit
+                    .log_ok(RATE_KEY, "select_option", &params.ref_id, duration);
+                Ok(text_ok(format!(
+                    "selected {} in {}",
+                    params.value, params.ref_id
+                )))
+            }
+            Err(err) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit.log_error(
+                    RATE_KEY,
+                    "select_option",
+                    &params.ref_id,
+                    &err.to_string(),
+                    duration,
+                );
+                Ok(tool_err(err))
+            }
+        }
+    }
+
+    #[tool(
+        description = "Press a key (Enter, Tab, Escape, ArrowDown, etc.) on the focused element or a given ref. Synthetic events: JS handlers fire, but native form submission does not. Use fill then press_key Enter to submit.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = true
+        )
+    )]
+    async fn press_key(
+        &self,
+        Parameters(params): Parameters<PressKeyParams>,
+    ) -> Result<CallToolResult, McpError> {
+        let (backend, tab_id) = match self.runtime.require_active_tab().await {
+            Ok(v) => v,
+            Err(err) => return Ok(tool_err(err)),
+        };
+        let start = Instant::now();
+        match backend
+            .press_key(&tab_id, &params.key, params.ref_id.as_deref())
+            .await
+        {
+            Ok(()) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit
+                    .log_ok(RATE_KEY, "press_key", &params.key, duration);
+                Ok(text_ok(format!("pressed {}", params.key)))
+            }
+            Err(err) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit.log_error(
+                    RATE_KEY,
+                    "press_key",
+                    &params.key,
+                    &err.to_string(),
+                    duration,
+                );
+                Ok(tool_err(err))
+            }
+        }
+    }
+
+    #[tool(
+        description = "Open a new tab, optionally at a policy-checked URL. The new tab becomes active.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = true
+        )
+    )]
+    async fn new_tab(
+        &self,
+        Parameters(params): Parameters<NewTabParams>,
+    ) -> Result<CallToolResult, McpError> {
+        if let Err(err) = self.rate_limiter.check(RATE_KEY, "navigate") {
+            return Ok(tool_err(err));
+        }
+
+        let url = match params.url {
+            Some(ref u) => match self.runtime.policy().check_navigation_resolved(u).await {
+                Ok(url) => Some(url),
+                Err(err) => {
+                    self.audit
+                        .log_denied(RATE_KEY, "new_tab", u, &err.to_string());
+                    return Ok(tool_err(err));
+                }
+            },
+            None => None,
+        };
+
+        if let Some(ref u) = url {
+            if self.content_blocker.should_block(u.as_str()) {
+                let msg = format!("content blocked: {}", u);
+                self.audit.log_denied(RATE_KEY, "new_tab", u, &msg);
+                return Ok(tool_err(KovaxError::PolicyDenied(msg)));
+            }
+        }
+
+        let backend = self.runtime.backend();
+        let existing = match backend.list_tabs().await {
+            Ok(t) => t,
+            Err(err) => return Ok(tool_err(err)),
+        };
+        let max_tabs = self.runtime.policy().config().max_tabs_per_session;
+        if existing.len() >= max_tabs {
+            let msg = format!("tab limit reached: {max_tabs}");
+            self.audit.log_denied(RATE_KEY, "new_tab", "", &msg);
+            return Ok(tool_err(KovaxError::PolicyDenied(msg)));
+        }
+
+        let start = Instant::now();
+        match self.runtime.new_tab(url.as_deref()).await {
+            Ok(info) => {
+                // Post-check the landed URL (redirects are not pre-gated).
+                if let Err(err) = self
+                    .runtime
+                    .policy()
+                    .check_navigation_resolved(&info.url)
+                    .await
+                {
+                    let _ = self.runtime.close_tab(&info.id).await;
+                    let msg = format!("redirect to blocked host: {}", info.url);
+                    self.audit.log_denied(RATE_KEY, "new_tab", &info.url, &msg);
+                    return Ok(tool_err(KovaxError::PolicyDenied(msg)));
+                }
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit.log_ok(RATE_KEY, "new_tab", &info.url, duration);
+                json_ok(&info)
+            }
+            Err(err) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit
+                    .log_error(RATE_KEY, "new_tab", "", &err.to_string(), duration);
+                Ok(tool_err(err))
+            }
+        }
+    }
+
+    #[tool(
+        description = "Close a tab by id from tabs. Closes the active tab if needed; the next remaining tab becomes active.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn close_tab(
+        &self,
+        Parameters(params): Parameters<CloseTabParams>,
+    ) -> Result<CallToolResult, McpError> {
+        let start = Instant::now();
+        match self.runtime.close_tab(&params.tab_id).await {
+            Ok(()) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit
+                    .log_ok(RATE_KEY, "close_tab", &params.tab_id, duration);
+                Ok(text_ok(format!("closed tab {}", params.tab_id)))
+            }
+            Err(err) => {
+                let duration = start.elapsed().as_millis() as u64;
+                self.audit.log_error(
+                    RATE_KEY,
+                    "close_tab",
+                    &params.tab_id,
+                    &err.to_string(),
+                    duration,
+                );
                 Ok(tool_err(err))
             }
         }

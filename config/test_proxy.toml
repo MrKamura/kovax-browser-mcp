@@ -1,0 +1,43 @@
+# Kovax MCP configuration for compatibility testing with proxy
+# Use with: KOVAX_CONFIG=config/test_proxy.toml
+
+[policy]
+# Allow all HTTPS hosts for testing
+allow_hosts = []
+# Disable private network blocking for local proxy access
+block_private_networks = false
+# Allow HTTP for local proxy
+allow_http = true
+allow_file = false
+allow_evaluate_js = false
+max_tabs_per_session = 8
+max_sessions = 1
+navigation_timeout_ms = 30000
+
+[observation]
+default_format = "a11y"
+max_snapshot_chars = 48000
+
+[backend]
+kind = "servo"
+# Proxy configuration for Servo
+proxy = "http://127.0.0.1:2080"
+
+[transport]
+kind = "stdio"
+port = 3000
+bind = "127.0.0.1"
+http_token = ""
+
+[audit]
+path = ""
+
+[rate_limit]
+enabled = false
+
+[content_block]
+enabled = false
+
+[cookies]
+dir = ""
+profile = ""

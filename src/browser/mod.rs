@@ -77,6 +77,28 @@ pub trait BrowserBackend: Send + Sync {
 
     async fn fill(&self, tab_id: &str, ref_id: &str, text: &str) -> Result<()>;
 
+    /// Go one step back in the tab's session history.
+    async fn back(&self, tab_id: &str) -> Result<NavigateResult>;
+
+    /// Go one step forward in the tab's session history.
+    async fn forward(&self, tab_id: &str) -> Result<NavigateResult>;
+
+    /// Reload the current document.
+    async fn reload(&self, tab_id: &str) -> Result<NavigateResult>;
+
+    /// Scroll the page. `direction` is up | down | left | right | top | bottom.
+    /// `amount` is pixels; None scrolls by one viewport (ignored for top/bottom).
+    async fn scroll(&self, tab_id: &str, direction: &str, amount: Option<i64>) -> Result<()>;
+
+    /// Dispatch hover mouse events on the element behind `ref_id`.
+    async fn hover(&self, tab_id: &str, ref_id: &str) -> Result<()>;
+
+    /// Choose an option in a `<select>` by value or visible text.
+    async fn select_option(&self, tab_id: &str, ref_id: &str, value: &str) -> Result<()>;
+
+    /// Dispatch keyboard events. `ref_id` None targets the focused element.
+    async fn press_key(&self, tab_id: &str, key: &str, ref_id: Option<&str>) -> Result<()>;
+
     async fn create_tab(&self, url: Option<&str>) -> Result<TabInfo>;
 
     async fn close_tab(&self, tab_id: &str) -> Result<()>;
