@@ -37,11 +37,11 @@ HTTP and Docker, below, are a different setup: the client connects to a URL inst
 ## Pin a version or choose a directory
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.sh | bash -s -- v1.1.2
+curl -fsSL https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.sh | bash -s -- v1.1.3
 ```
 
 ```powershell
-$env:KOVAX_VERSION = "v1.1.2"
+$env:KOVAX_VERSION = "v1.1.3"
 $env:KOVAX_INSTALL_DIR = "$env:USERPROFILE\.local\kovax-mcp"
 irm https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.ps1 | iex
 ```
@@ -51,11 +51,11 @@ irm https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.
 ## Download a release yourself
 
 ```bash
-./scripts/download-release.sh v1.1.2
+./scripts/download-release.sh v1.1.3
 ```
 
 ```powershell
-pwsh scripts/download-release.ps1 -Tag v1.1.2
+pwsh scripts/download-release.ps1 -Tag v1.1.3
 ```
 
 On Windows, keep `libEGL.dll` and `libGLESv2.dll` next to the `.exe`. Verify SHA-256 against the `.sha256` file on the Release page.

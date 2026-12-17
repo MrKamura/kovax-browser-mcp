@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Download a GitHub Release asset (preferred for end users).
 # Usage:
-#   ./scripts/download-release.sh v1.1.2 [linux|windows|macos]
+#   ./scripts/download-release.sh v1.1.3 [linux|windows|macos]
 set -euo pipefail
 
-TAG="${1:?tag required, e.g. v1.1.2}"
+TAG="${1:?tag required, e.g. v1.1.3}"
 PLATFORM="${2:-}"
 REPO="${REPO:-MrKamura/kovax-mcp}"
 INSTALL_DIR="${INSTALL_DIR:-$HOME/.local/kovax-mcp}"
