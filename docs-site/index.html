@@ -300,7 +300,7 @@
         <p class="eyebrow" data-i18n="eyebrow">Browser runtime for agents</p>
         <h1 data-i18n="hero_title">A browser the agent can afford to look at.</h1>
         <p class="lede" data-i18n="hero_lede" data-i18n-html="1">
-          Kovax is a local MCP server. One Rust binary embeds Servo, offscreen, one cookie jar. On a live page the accessibility tree was several times shorter than Playwright's AI snapshot. Chromium still opened the page faster. Policy runs on navigation.
+          Kovax is a local MCP server. One Rust binary embeds Servo, offscreen, one cookie jar. On the measured pages the accessibility tree was 6.9–10× shorter than Playwright's AI snapshot. Which browser opens the page faster depends on the page. Policy runs on navigation.
         </p>
         <img class="cover" src="cover.jpg" width="1584" height="672" alt="Kovax MCP: Servo, offscreen, single-agent" data-i18n="cover_alt" data-i18n-attr="alt">
         <div class="actions">
@@ -310,16 +310,16 @@
         </div>
         <div class="facts">
           <div class="fact">
-            <b data-i18n="fact1_title">6.7&times; shorter tree</b>
-            <span data-i18n="fact1_body">Hacker News, median of five warm runs: Kovax snapshot 6,570 characters, Playwright aria snapshot 44,223.</span>
+            <b data-i18n="fact1_title">8&times; shorter tree</b>
+            <span data-i18n="fact1_body">Rust article on Wikipedia, median of five runs: Kovax snapshot 65,336 characters, Playwright aria snapshot 524,016.</span>
           </div>
           <div class="fact">
             <b data-i18n="fact2_title">Less memory</b>
-            <span data-i18n="fact2_body">Same page, process-tree RSS: 149 MB versus 234 MB. example.com was 125 MB versus 197 MB.</span>
+            <span data-i18n="fact2_body">Hacker News process-tree RSS: 135 MB versus 234 MB. example.com was 114 MB versus 197 MB.</span>
           </div>
           <div class="fact">
-            <b data-i18n="fact3_title">Chromium opens faster</b>
-            <span data-i18n="fact3_body">Median goto on Hacker News was 230 ms for Chromium and 269 ms for Kovax. example.com was 13 ms versus 34 ms.</span>
+            <b data-i18n="fact3_title">Open time follows the page</b>
+            <span data-i18n="fact3_body">Chromium was faster on example.com (15 ms vs 29 ms) and rust-lang.org (19 ms vs 125 ms). Kovax was faster on Hacker News (243 ms vs 274 ms) and the Wikipedia article (215 ms vs 282 ms).</span>
           </div>
         </div>
       </div>
@@ -328,7 +328,7 @@
     <section id="measured">
       <div class="wrap">
         <h2 data-i18n="diff_title">What was measured</h2>
-        <p class="sub" data-i18n="diff_sub">Windows, 16 Dec 2026, Servo 0.1.4 (release 1.1.1), not re-run on 0.9.0. Five repeats of the same URL, process already running. Bars are characters in the agent observation, each page scaled to its longer tree. Numbers in the table are medians. Kovax observation is <span class="mono">snapshot</span>. Playwright 1.66 is <span class="mono">page.aria_snapshot(mode="ai")</span>. Model time is not included.</p>
+        <p class="sub" data-i18n="diff_sub">Windows, 17 Dec 2026, Servo 0.9.0 (release 1.1.2). Five repeats of the same URL, process already running. Bars are characters in the agent observation, each page scaled to its longer tree. Numbers in the table are medians. Kovax observation is <span class="mono">snapshot</span>. Playwright 1.66 is <span class="mono">page.aria_snapshot(mode="ai")</span>. Model time is not included.</p>
 
         <div class="chart" aria-label="Observation size">
           <div class="chart-group">
@@ -348,13 +348,39 @@
             <p class="chart-page">news.ycombinator.com</p>
             <div class="bar-row">
               <span class="bar-name">Kovax</span>
-              <div class="track"><div class="fill kovax" style="width: 14.9%"></div></div>
-              <span class="bar-val">6,570</span>
+              <div class="track"><div class="fill kovax" style="width: 14.6%"></div></div>
+              <span class="bar-val">6,406</span>
             </div>
             <div class="bar-row">
               <span class="bar-name">Playwright Chromium</span>
               <div class="track"><div class="fill other" style="width: 100%"></div></div>
-              <span class="bar-val">44,223</span>
+              <span class="bar-val">44,027</span>
+            </div>
+          </div>
+          <div class="chart-group">
+            <p class="chart-page">rust-lang.org</p>
+            <div class="bar-row">
+              <span class="bar-name">Kovax</span>
+              <div class="track"><div class="fill kovax" style="width: 13.2%"></div></div>
+              <span class="bar-val">1,518</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-name">Playwright Chromium</span>
+              <div class="track"><div class="fill other" style="width: 100%"></div></div>
+              <span class="bar-val">11,490</span>
+            </div>
+          </div>
+          <div class="chart-group">
+            <p class="chart-page">Wikipedia: Rust</p>
+            <div class="bar-row">
+              <span class="bar-name">Kovax</span>
+              <div class="track"><div class="fill kovax" style="width: 12.5%"></div></div>
+              <span class="bar-val">65,336</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-name">Playwright Chromium</span>
+              <div class="track"><div class="fill other" style="width: 100%"></div></div>
+              <span class="bar-val">524,016</span>
             </div>
           </div>
         </div>
@@ -372,21 +398,35 @@
           <tbody>
             <tr>
               <td>example.com</td>
-              <td>34 ms / 13 ms</td>
-              <td>20 ms / 23 ms</td>
+              <td>29 ms / 15 ms</td>
+              <td>25 ms / 25 ms</td>
               <td>118 / 1,189</td>
-              <td>125 / 197 MB</td>
+              <td>114 / 197 MB</td>
             </tr>
             <tr>
               <td>news.ycombinator.com</td>
-              <td>269 ms / 230 ms</td>
-              <td>20 ms / 77 ms</td>
-              <td>6,570 / 44,223</td>
-              <td>149 / 234 MB</td>
+              <td>243 ms / 274 ms</td>
+              <td>18 ms / 84 ms</td>
+              <td>6,406 / 44,027</td>
+              <td>135 / 234 MB</td>
+            </tr>
+            <tr>
+              <td>rust-lang.org</td>
+              <td>125 ms / 19 ms</td>
+              <td>38 ms / 52 ms</td>
+              <td>1,518 / 11,490</td>
+              <td>165 / 227 MB</td>
+            </tr>
+            <tr>
+              <td>Wikipedia: Rust</td>
+              <td>215 ms / 282 ms</td>
+              <td>291 ms / 648 ms</td>
+              <td>65,336 / 524,016</td>
+              <td>349 / 409 MB</td>
             </tr>
           </tbody>
         </table>
-        <p class="benchmark-note" data-i18n="meas_note" data-i18n-html="1">Each cell is Kovax / Playwright Chromium. Chromium opened both pages faster. On Hacker News Kovax built the tree faster (20 ms vs 77 ms) and the tree was 6.7&times; shorter. Reproduce with <a href="https://github.com/MrKamura/kovax-mcp/blob/master/benchmarks/servo_vs_chrome.py">benchmarks/servo_vs_chrome.py</a>.</p>
+        <p class="benchmark-note" data-i18n="meas_note" data-i18n-html="1">Each cell is Kovax / Playwright Chromium. The Kovax tree was shorter on every page: 10&times; on example.com, 6.9&times; on Hacker News, 7.6&times; on rust-lang.org, and 8.0&times; on the Wikipedia article. Chromium opened example.com and rust-lang.org faster. Kovax opened the other two faster. On the Wikipedia article both processes were still growing at the fifth run. Reproduce with <a href="https://github.com/MrKamura/kovax-mcp/blob/master/benchmarks/servo_vs_chrome.py">benchmarks/servo_vs_chrome.py</a>.</p>
       </div>
     </section>
 
@@ -514,7 +554,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
     <section id="compare">
       <div class="wrap">
         <h2 data-i18n="cmp_title">Where it sits</h2>
-        <p class="sub" data-i18n="cmp_sub">The latency, size, and memory numbers above are Kovax against Playwright Chromium on two public pages. This table is the product shape, not that timing run.</p>
+        <p class="sub" data-i18n="cmp_sub">The latency, size, and memory numbers above are Kovax against Playwright Chromium on four public pages. This table is the product shape, not that timing run.</p>
         <table>
           <thead>
             <tr>
@@ -644,25 +684,25 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         nav_start: "Запуск",
         eyebrow: "Браузер для агентов",
         hero_title: "Браузер, который агенту по карману.",
-        hero_lede: "Kovax — локальный MCP-сервер. Один бинарник на Rust встраивает Servo, без окна, одна банка cookie. На живой странице дерево доступности было в несколько раз короче AI-снимка Playwright. Страницу быстрее открывал Chromium. Политика проверяет переход.",
+        hero_lede: "Kovax — локальный MCP-сервер. Один бинарник на Rust встраивает Servo, без окна, одна банка cookie. На измеренных страницах дерево доступности было в 6,9–10 раз короче AI-снимка Playwright. Кто быстрее открывает страницу, зависит от страницы. Политика проверяет переход.",
         cover_alt: "Kovax MCP: Servo, offscreen, один агент",
         btn_download: "Скачать релизы",
         btn_run: "Запустить локально",
         btn_compare: "Читать сравнение",
-        fact1_title: "Дерево в 6,7 раза короче",
-        fact1_body: "Hacker News, медиана пяти прогретых заходов: snapshot Kovax 6 570 символов, aria-снимок Playwright 44 223.",
+        fact1_title: "Дерево в 8 раз короче",
+        fact1_body: "Статья про Rust в Википедии, медиана пяти заходов: snapshot Kovax 65 336 символов, aria-снимок Playwright 524 016.",
         fact2_title: "Меньше памяти",
-        fact2_body: "Та же страница, RSS дерева процессов: 149 МБ против 234 МБ. На example.com было 125 МБ против 197 МБ.",
-        fact3_title: "Chromium открывает быстрее",
-        fact3_body: "Медиана goto на Hacker News: 230 мс у Chromium и 269 мс у Kovax. На example.com 13 мс против 34 мс.",
+        fact2_body: "Hacker News, RSS дерева процессов: 135 МБ против 234 МБ. На example.com 114 МБ против 197 МБ.",
+        fact3_title: "Время открытия зависит от страницы",
+        fact3_body: "Chromium быстрее на example.com (15 мс против 29 мс) и на rust-lang.org (19 мс против 125 мс). Kovax быстрее на Hacker News (243 мс против 274 мс) и на статье Википедии (215 мс против 282 мс).",
         diff_title: "Что измерено",
-        diff_sub: "Windows, 16 декабря 2026, Servo 0.1.4 (релиз 1.1.1), на 0.9.0 прогон не повторяли. Пять повторов одного адреса, процесс уже запущен. Столбики — символы наблюдения агента, каждая страница масштабирована к своему более длинному дереву. В таблице медианы. У Kovax это snapshot, у Playwright 1.66 — page.aria_snapshot(mode=\"ai\"). Время модели не входит.",
+        diff_sub: "Windows, 17 декабря 2026, Servo 0.9.0 (релиз 1.1.2). Пять повторов одного адреса, процесс уже запущен. Столбики — символы наблюдения агента, каждая страница масштабирована к своему более длинному дереву. В таблице медианы. У Kovax это snapshot, у Playwright 1.66 — page.aria_snapshot(mode=\"ai\"). Время модели не входит.",
         meas_page: "Страница",
         meas_open: "Открытие",
         meas_obs: "Наблюдение",
         meas_chars: "Символы",
         meas_rss: "RSS",
-        meas_note: "В каждой клетке Kovax / Playwright Chromium. Обе страницы быстрее открыл Chromium. На Hacker News Kovax быстрее собрал дерево (20 мс против 77 мс), и оно было в 6,7 раза короче. Повтор: <a href=\"https://github.com/MrKamura/kovax-mcp/blob/master/benchmarks/servo_vs_chrome.py\">benchmarks/servo_vs_chrome.py</a>.",
+        meas_note: "В каждой клетке Kovax / Playwright Chromium. Дерево Kovax короче на каждой странице: в 10 раз на example.com, в 6,9 раза на Hacker News, в 7,6 раза на rust-lang.org и в 8,0 раза на статье Википедии. example.com и rust-lang.org быстрее открыл Chromium, две другие страницы — Kovax. На статье Википедии RSS обоих процессов ещё рос на пятом заходе. Повтор: <a href=\"https://github.com/MrKamura/kovax-mcp/blob/master/benchmarks/servo_vs_chrome.py\">benchmarks/servo_vs_chrome.py</a>.",
         shot_title: "Сценарий со скриншотами",
         shot_1: "<strong>Снимок, потом координаты, потом клик.</strong> Бенчмарк закладывает 3 скриншота на страницу.",
         shot_2: "<strong>~2 000 токенов картинки</strong> на скриншот, средняя оценка для Claude и GPT-4o.",
@@ -730,7 +770,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         start_http: "HTTP. Публичный адрес требует токен.",
         start_note: "<span class=\"mono\">GET /health</span> значит, что процесс жив. <span class=\"mono\">GET /ready</span> возвращает 503, когда бэкенд Servo нездоров. Бэкенд — только Servo. Multi-session инструменты удалены. На Windows рядом с exe лежат ANGLE DLL.",
         cmp_title: "Где это стоит",
-        cmp_sub: "Время, размер и память выше — это Kovax против Playwright Chromium на двух публичных страницах. Эта таблица про форму продукта, не про тот прогон.",
+        cmp_sub: "Время, размер и память выше — это Kovax против Playwright Chromium на четырёх публичных страницах. Эта таблица про форму продукта, не про тот прогон.",
         cmp_shape: "Форма",
         cmp_shape_k: "Локальный MCP-бинарник",
         cmp_shape_b: "Библиотека на Python",
