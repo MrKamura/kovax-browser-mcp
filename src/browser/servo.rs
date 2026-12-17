@@ -352,6 +352,27 @@ fn reject_cmd(cmd: Cmd, msg: &str) {
         Cmd::Fill { resp, .. } => {
             let _ = resp.send(Err(err));
         }
+        Cmd::Back { resp, .. } => {
+            let _ = resp.send(Err(err));
+        }
+        Cmd::Forward { resp, .. } => {
+            let _ = resp.send(Err(err));
+        }
+        Cmd::Reload { resp, .. } => {
+            let _ = resp.send(Err(err));
+        }
+        Cmd::Scroll { resp, .. } => {
+            let _ = resp.send(Err(err));
+        }
+        Cmd::Hover { resp, .. } => {
+            let _ = resp.send(Err(err));
+        }
+        Cmd::SelectOption { resp, .. } => {
+            let _ = resp.send(Err(err));
+        }
+        Cmd::PressKey { resp, .. } => {
+            let _ = resp.send(Err(err));
+        }
         Cmd::CreateTab { resp, .. } => {
             let _ = resp.send(Err(err));
         }

@@ -30,9 +30,12 @@ Kovax is an agent-native browser runtime: cheap observations, hard policy defaul
 | Tool | Purpose |
 |------|---------|
 | `goto` | Navigate (policy-checked; final URL re-checked after load) |
+| `back` / `forward` / `reload` | History and reload (final URL re-checked after load) |
 | `snapshot` / `markdown` / `screenshot` | Observations |
-| `click` / `fill` | Actions by snapshot ref |
-| `tabs` / `tab_focus` | Tabs in this process |
+| `click` / `fill` / `hover` | Actions by snapshot ref |
+| `select_option` / `press_key` | Form and keyboard actions |
+| `scroll` | Scroll the page (up/down/left/right/top/bottom) |
+| `tabs` / `tab_focus` / `new_tab` / `close_tab` | Tabs in this process |
 | `extract` / `extract_list` | Page extractors |
 | `status` | Backend + policy summary |
 

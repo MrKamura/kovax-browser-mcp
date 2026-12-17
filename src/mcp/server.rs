@@ -737,7 +737,7 @@ impl KovaxServer {
         if let Some(ref u) = url {
             if self.content_blocker.should_block(u.as_str()) {
                 let msg = format!("content blocked: {}", u);
-                self.audit.log_denied(RATE_KEY, "new_tab", u, &msg);
+                self.audit.log_denied(RATE_KEY, "new_tab", u.as_str(), &msg);
                 return Ok(tool_err(KovaxError::PolicyDenied(msg)));
             }
         }
@@ -755,7 +755,7 @@ impl KovaxServer {
         }
 
         let start = Instant::now();
-        match self.runtime.new_tab(url.as_deref()).await {
+        match self.runtime.new_tab(url.as_ref().map(|u| u.as_str())).await {
             Ok(info) => {
                 // Post-check the landed URL (redirects are not pre-gated).
                 if let Err(err) = self
