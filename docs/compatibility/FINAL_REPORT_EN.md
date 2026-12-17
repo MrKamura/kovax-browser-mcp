@@ -124,7 +124,6 @@ Successfully completed comprehensive compatibility testing of Kovax MCP (Servo b
 ### Weaknesses
 - **No hardware acceleration:** Software rendering only
 - **Limited JS support:** Incomplete ES2015+ implementation
-- **No proxy support:** Can't bypass regional restrictions
 - **Single-agent:** One cookie jar per process
 - **VPN testing adds significant latency to all measurements**
 
@@ -141,7 +140,6 @@ Successfully completed comprehensive compatibility testing of Kovax MCP (Servo b
 ### Consider Alternatives When:
 - ❌ You need full JavaScript support (use Playwright)
 - ❌ You need media playback (use Chrome-based tools)
-- ❌ You need proxy support built-in (use Playwright/Puppeteer)
 - ❌ You need multi-session isolation (use Playwright)
 - ❌ You're testing complex SPAs (use Playwright)
 - ❌ You need to bypass Cloudflare challenges
@@ -163,14 +161,6 @@ Successfully completed comprehensive compatibility testing of Kovax MCP (Servo b
 - **Authentication Flows** - Sites requiring login
 - **Media Playback** - Video/audio content
 - **E-commerce Sites** - Amazon, eBay, Etsy (error pages)
-
-## 🚀 Future Improvements
-
-### Planned Features:
-1. **Proxy Support** - Add configuration for HTTP/SOCKS proxies
-2. **Better JS Support** - Update Servo for better ES2015+ compliance
-3. **Performance Optimizations** - Improve rendering speed
-4. **Multi-session Support** - Add browser context isolation
 
 ### Community Requests:
 - Add more test sites to compatibility matrix

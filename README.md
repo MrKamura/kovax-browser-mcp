@@ -119,16 +119,25 @@ MCP endpoint: `http://localhost:3000/mcp`
 | Tool | What it does |
 |------|----------------|
 | `goto` | Navigate the active tab after the policy check |
+| `back` / `forward` | Step through session history |
+| `reload` | Reload the current page |
 | `snapshot` | Accessibility tree with `ref`s |
 | `markdown` | Shorter text of the current page |
 | `click` / `fill` | Act on a `ref` from the last snapshot |
+| `hover` | Dispatch mouse events on a `ref` (menus, tooltips) |
+| `select_option` | Choose a `<select>` option by value or text |
+| `press_key` | Send a key event (Enter, Tab, Escape, …) |
+| `scroll` | Scroll up / down / left / right / top / bottom |
 | `screenshot` | PNG of the current page |
 | `tabs` / `tab_focus` | Tabs in this process |
+| `new_tab` / `close_tab` | Open or close a tab |
 | `extract` | A built-in extractor, or a custom one if `evaluate_js` is enabled |
 | `extract_list` | Names the extractors the server will run |
 | `status` | Backend and the policy that is actually in effect |
 
 Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
+
+`press_key` dispatches synthetic events: JS handlers fire, but native form submission does not. For a search box, `fill` the query then `press_key` Enter works when the site listens for keydown.
 
 ## Comparison
 

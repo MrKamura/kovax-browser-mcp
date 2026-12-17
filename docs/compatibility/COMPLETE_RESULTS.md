@@ -229,7 +229,6 @@ Based on comprehensive testing of 35+ websites from the top 100 list using Kovax
 **Weaknesses:**
 - **No hardware acceleration:** Software rendering only
 - **Limited JS support:** Incomplete ES2015+ implementation
-- **No proxy support:** Can't bypass regional restrictions
 - **Single-agent:** One cookie jar per process
 - **VPN testing adds significant latency to all measurements**
 
@@ -246,7 +245,6 @@ Based on comprehensive testing of 35+ websites from the top 100 list using Kovax
 ### Consider Alternatives When:
 - ❌ You need full JavaScript support (use Playwright)
 - ❌ You need media playback (use Chrome-based tools)
-- ❌ You need proxy support built-in (use Playwright/Puppeteer)
 - ❌ You need multi-session isolation (use Playwright)
 - ❌ You're testing complex SPAs (use Playwright)
 - ❌ You need to bypass Cloudflare challenges
@@ -275,7 +273,6 @@ Based on comprehensive testing of 35+ websites from the top 100 list using Kovax
 2. **Document specific failure cases** with error messages
 3. **Create workarounds** for common issues
 4. **Update compatibility matrix** as Servo improves
-5. **Test with proxy** for regional restrictions
 
 ## How to Contribute
 

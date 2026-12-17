@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Nine new MCP tools** closing the browser-automation gaps flagged by directory reviews:
+  - `back` / `forward` — step through session history (final URL re-checked by policy).
+  - `reload` — reload the current page.
+  - `scroll` — scroll up / down / left / right / top / bottom, optional pixel amount.
+  - `hover` — dispatch mouseover / mouseenter / mousemove on a ref (menus, tooltips).
+  - `select_option` — choose a `<select>` option by value or visible text; fires input + change.
+  - `press_key` — synthetic keydown / keyup on the focused element or a ref.
+  - `new_tab` / `close_tab` — open a policy-checked tab (becomes active) or close one.
+- `BrowserRuntime::new_tab` / `BrowserRuntime::close_tab` keep the active-tab pointer consistent.
+- `ServoBackend::post_nav_check` — shared post-load policy check for navigate / back / forward / reload.
+- Tool annotation tests for all nine new tools (`tests/tool_annotations.rs`).
+
+### Known limitations
+
+- `press_key` dispatches synthetic events: JS handlers fire, but native form submission and default browser actions do not.
+- `forward` with no forward history waits for the load budget before returning (no JS API to probe it).
+- `back` pre-checks `history.length > 1` and returns an error when there is nothing to go back to.
+
 ## [1.1.2] - 2026-12-17
 
 ### Changed

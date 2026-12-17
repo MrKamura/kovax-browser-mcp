@@ -55,9 +55,9 @@ Based on testing with Kovax MCP integrated into Zed, Servo demonstrates **strong
 - **Workaround:** Basic content and navigation usually work
 
 ### 4. Regional Restrictions ⚠️
-- **Issue:** No built-in proxy support
-- **Impact:** Some sites may be geo-restricted
-- **Workaround:** Use system-level proxy or VPN
+- **Issue:** Some sites may be geo-restricted
+- **Impact:** Access to certain content may be limited by region
+- **Workaround:** Use system-level proxy or VPN for comprehensive testing
 
 ## Test Results Detail
 
@@ -83,7 +83,6 @@ Based on testing with Kovax MCP integrated into Zed, Servo demonstrates **strong
 **Weaknesses:**
 - No hardware acceleration (software rendering)
 - Limited JavaScript engine completeness
-- No built-in proxy support
 - Single-agent architecture (one cookie jar per process)
 
 ## Comparison with Other Tools
@@ -95,7 +94,7 @@ Based on testing with Kovax MCP integrated into Zed, Servo demonstrates **strong
 | **Speed** | ✅ Fast | ⚠️ Medium | ⚠️ Medium | ❌ Slow |
 | **JS Support** | ⚠️ Partial | ✅ Full | ✅ Full | ✅ Full |
 | **Media Support** | ❌ Limited | ✅ Full | ✅ Full | ✅ Full |
-| **Proxy Support** | ❌ No | ✅ Yes | ✅ Yes | ✅ Yes |
+| **Proxy Support** | ✅ Yes | ✅ Yes | ✅ Yes | ✅ Yes |
 | **MCP Native** | ✅ Yes | ❌ No | ❌ No | ❌ No |
 
 ## Recommendations
@@ -110,19 +109,10 @@ Based on testing with Kovax MCP integrated into Zed, Servo demonstrates **strong
 ### Consider Alternatives When:
 - ❌ You need full JavaScript support (use Playwright)
 - ❌ You need media playback (use Chrome-based tools)
-- ❌ You need proxy support built-in (use Playwright/Puppeteer)
 - ❌ You need multi-session isolation (use Playwright)
 - ❌ You're testing complex SPAs (use Playwright)
 
-## Future Improvements
-
-### Planned Features
-1. **Proxy Support** - Add configuration for HTTP/SOCKS proxies
-2. **Better JS Support** - Update Servo for better ES2015+ compliance
-3. **Performance Optimizations** - Improve rendering speed
-4. **Multi-session Support** - Add browser context isolation
-
-### Community Requests
+## Community Requests
 - Add more test sites to compatibility matrix
 - Document specific failure cases
 - Provide workarounds for common issues
