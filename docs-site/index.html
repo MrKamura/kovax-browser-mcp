@@ -517,7 +517,8 @@
     <section id="start">
       <div class="wrap">
         <h2 data-i18n="start_title">Start</h2>
-        <p class="sub" data-i18n="start_sub" data-i18n-html="1">Install a Release (<span class="mono">scripts/download-release.sh</span> / <span class="mono">.ps1</span>) or a CI artifact. Point the MCP client at the binary. Rendering is offscreen; use <span class="mono">screenshot</span> for a PNG.</p>
+        <p class="sub" data-i18n="start_sub" data-i18n-html="1">One command downloads the latest Release, checks SHA-256, and prints MCP JSON. Paste it into the client and restart. Rendering is offscreen; use <span class="mono">screenshot</span> for a PNG.</p>
+        <pre><code>curl -fsSL https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.sh | bash</code></pre>
         <div class="cards">
           <div>
             <p class="card-label" data-i18n="start_stdio">Local host, stdio</p>
@@ -765,7 +766,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         tool_extract_list: "Имена экстракторов, которые сервер готов запустить.",
         tool_status: "Бэкенд и политика, которая реально действует.",
         start_title: "Запуск",
-        start_sub: "Поставьте релиз (<span class=\"mono\">scripts/download-release.sh</span> / <span class=\"mono\">.ps1</span>) или CI-артефакт. Укажите MCP-клиенту путь к бинарнику. Рендер offscreen; PNG — через <span class=\"mono\">screenshot</span>.",
+        start_sub: "Одна команда скачивает последний релиз, сверяет SHA-256 и печатает JSON для MCP. Вставьте его в клиент и перезапустите. Рендер offscreen; PNG — через <span class=\"mono\">screenshot</span>.",
         start_stdio: "Локальный хост, stdio",
         start_http: "HTTP. Публичный адрес требует токен.",
         start_note: "<span class=\"mono\">GET /health</span> значит, что процесс жив. <span class=\"mono\">GET /ready</span> возвращает 503, когда бэкенд Servo нездоров. Бэкенд — только Servo. Multi-session инструменты удалены. На Windows рядом с exe лежат ANGLE DLL.",

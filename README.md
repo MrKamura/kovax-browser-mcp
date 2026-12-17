@@ -11,51 +11,17 @@ Agent-native browser runtime for AI agents — exposed over [MCP](https://modelc
 
 Embeds **Servo** (no Chrome). One process = one cookie jar (**single-agent**). Cheap observations (a11y / markdown), stable element refs, hard policy defaults (no private hosts, no `file://`, no JS eval by default).
 
-## Status
-
-| Layer | State |
-|-------|--------|
-| MCP stdio server (`rmcp`) | ✅ |
-| Streamable HTTP transport | ✅ |
-| Single-agent tabs / policy | ✅ |
-| Servo embed | ✅ only backend; one process-wide cookie jar |
-| Cookie persistence | ✅ shipped, off until configured (one profile) |
-| Audit log | ✅ shipped, off until configured |
-| Rate limiting | ✅ shipped, off until configured |
-| Content blocking | ✅ shipped, off until configured |
-| Python / TypeScript SDK | ✅ single-agent (no session tools) |
-| Docker deployment | ✅ (build on Linux) |
-| Stub / Chrome / CDP | ❌ removed |
-
-## Download
-
-Quality gate: **Linux x86_64**. Tagged releases publish **Linux / Windows / macOS** binaries. Windows packs include ANGLE DLLs.
-
-**Prefer GitHub Releases** (not Actions artifact links) — Chrome Safe Browsing often blocks unsigned `.exe` zips from the Actions CDN. Details: [`docs/download-and-trust.md`](docs/download-and-trust.md).
-
-```bash
-# Linux or macOS
-./scripts/download-release.sh v1.1.2
-
-# Windows (PowerShell) — bypasses Chrome download UI
-pwsh scripts/download-release.ps1 -Tag v1.1.2
-```
-
-Dev snapshots from CI (unsigned, may trip Chrome): `./scripts/download-ci-build.sh` / `download-ci-build.ps1`.
-
-On Windows, keep `libEGL.dll` and `libGLESv2.dll` next to the `.exe`. Build from source: [`docs/build-from-source.md`](docs/build-from-source.md).
-
 ## Quick start
 
-### 1. Get a binary
+```bash
+curl -fsSL https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.sh | bash
+```
 
-Build on Linux (`cargo build --release`) or install a CI artifact (scripts above).
+```powershell
+irm https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.ps1 | iex
+```
 
-### 2. Point the MCP client at the binary
-
-Restart the client. Tools such as `goto`, `snapshot`, `click`, and `fill` appear in the agent chat.
-
-**Cursor / Claude Desktop** — project `.cursor/mcp.json`, or the client's MCP settings:
+The command downloads the latest Release for this machine, checks the published SHA-256, and installs to `~/.local/kovax-mcp/`. It prints JSON for Cursor or Claude Desktop. Paste that into `.cursor/mcp.json` or the client's MCP settings, then restart. A copy is also written to `~/.local/kovax-mcp/mcp.json`.
 
 ```json
 {
@@ -71,48 +37,25 @@ Restart the client. Tools such as `goto`, `snapshot`, `click`, and `fill` appear
 }
 ```
 
-**Zed** — see [`examples/zed-settings-linux.json`](examples/zed-settings-linux.json) or Windows [`examples/zed-settings.json`](examples/zed-settings.json) (optional `KOVAX_CONFIG` for local Vite).
+On Windows the command is `kovax-mcp.exe`, and `libEGL.dll` plus `libGLESv2.dll` sit next to it. After the client restarts, `goto`, `snapshot`, `click`, and `fill` show up in the agent chat. Rendering is offscreen; use `screenshot` for a PNG.
 
-### 3. Rendering
+Pin a version, Zed, HTTP, Docker, a CI snapshot, or a source build: [`docs/running.md`](docs/running.md).
 
-Servo always renders offscreen (`SoftwareRenderingContext`). Use the MCP `screenshot` tool when the agent needs a PNG.
+## Status
 
-### 4. Optional: local HTTP (Vite)
-
-Defaults block `http://` and loopback. Copy [`examples/local-dev.toml`](examples/local-dev.toml) and set `KOVAX_CONFIG` to that path.
-
-## Backend
-
-Only **Servo** is supported (embedded engine, one cookie jar per process).
-
-```bash
-KOVAX_BACKEND=servo kovax-mcp   # default; other values refuse to start
-```
-
-## Docker
-
-```bash
-docker build -t kovax-mcp .
-# The image binds 0.0.0.0 and refuses to start without a token.
-token=$(openssl rand -hex 32)
-docker run -p 3000:3000 -e KOVAX_HTTP_TOKEN=$token kovax-mcp
-```
-
-## HTTP transport
-
-For remote access (still one browser / one agent):
-
-```bash
-# Loopback, no token required
-KOVAX_TRANSPORT=http KOVAX_PORT=3000 kovax-mcp
-
-# Any other bind address refuses to start unless a bearer token is set
-KOVAX_TRANSPORT=http KOVAX_BIND=0.0.0.0 KOVAX_HTTP_TOKEN=$(openssl rand -hex 32) kovax-mcp
-```
-
-MCP endpoint: `http://localhost:3000/mcp`
-
-`GET /health` means the process is up. `GET /ready` returns 200 while the Servo backend is healthy. Neither route requires a token.
+| Layer | State |
+|-------|--------|
+| MCP stdio server (`rmcp`) | ✅ |
+| Streamable HTTP transport | ✅ |
+| Single-agent tabs / policy | ✅ |
+| Servo embed | ✅ only backend; one process-wide cookie jar |
+| Cookie persistence | ✅ shipped, off until configured (one profile) |
+| Audit log | ✅ shipped, off until configured |
+| Rate limiting | ✅ shipped, off until configured |
+| Content blocking | ✅ shipped, off until configured |
+| Python / TypeScript SDK | ✅ single-agent (no session tools) |
+| Docker deployment | ✅ (build on Linux) |
+| Stub / Chrome / CDP | ❌ removed |
 
 ## Tools
 
@@ -157,7 +100,7 @@ A timed run against Playwright Chromium is in the table further down. The token 
 - Content blocking applies to the `goto` URL only, not to subresources.
 - Quality gate is Linux x86_64. Windows and macOS ship in GitHub Releases and CI Artifacts (Windows needs ANGLE DLLs beside the exe).
 
-Docs: [`architecture`](docs/architecture.md) · [`servo`](docs/servo-implementation.md) · [`build`](docs/build-from-source.md) · [`deploy`](docs/deployment.md) · [`download & trust`](docs/download-and-trust.md) · [`comparison`](docs/COMPARISON.md) · [`compatibility`](docs/compatibility/README.md) · [`final report`](docs/compatibility/FINAL_REPORT_EN.md) · [`complete results`](docs/compatibility/COMPLETE_RESULTS.md) · [`VPN notice`](docs/compatibility/VPN_NOTICE.md).
+Docs: [`other ways to run`](docs/running.md) · [`architecture`](docs/architecture.md) · [`servo`](docs/servo-implementation.md) · [`build`](docs/build-from-source.md) · [`deploy`](docs/deployment.md) · [`download & trust`](docs/download-and-trust.md) · [`comparison`](docs/COMPARISON.md) · [`compatibility`](docs/compatibility/README.md) · [`final report`](docs/compatibility/FINAL_REPORT_EN.md) · [`complete results`](docs/compatibility/COMPLETE_RESULTS.md) · [`VPN notice`](docs/compatibility/VPN_NOTICE.md).
 
 ## Measured against Playwright Chromium
 
@@ -279,7 +222,7 @@ For audit path, cookie dir/profile, transport, and most other switches, put them
 {
   "mcpServers": {
     "kovax": {
-      "command": "/home/YOU/path/to/kovax-mcp/target/release/kovax-mcp",
+      "command": "/home/YOU/.local/kovax-mcp/kovax-mcp",
       "env": {
         "KOVAX_AUDIT_LOG": "/var/log/kovax-audit.log",
         "KOVAX_COOKIES_DIR": "/var/lib/kovax/cookies",
@@ -306,7 +249,7 @@ curl -fsSL -o /etc/kovax/kovax.toml \
 {
   "mcpServers": {
     "kovax": {
-      "command": "/home/YOU/path/to/kovax-mcp/target/release/kovax-mcp",
+      "command": "/home/YOU/.local/kovax-mcp/kovax-mcp",
       "env": {
         "KOVAX_CONFIG": "/etc/kovax/kovax.toml"
       }
