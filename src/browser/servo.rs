@@ -14,8 +14,10 @@ use servo::{
     EventLoopWaker, JSValue, LoadStatus, NavigationRequest, RenderingContext, Servo, ServoBuilder,
     SoftwareRenderingContext, WebView, WebViewBuilder, WebViewDelegate,
 };
+use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 use std::sync::{Arc, Condvar, Mutex as StdMutex, OnceLock, PoisonError};
 use std::thread;
@@ -30,8 +32,12 @@ type ScreenshotSlot = Rc<RefCell<Option<std::result::Result<Vec<u8>, String>>>>;
 type JsEvalSlot = Rc<RefCell<Option<std::result::Result<JSValue, String>>>>;
 
 /// Servo global options can only be initialized once per process.
-static SERVO_TX: OnceLock<std::result::Result<mpsc::UnboundedSender<Cmd>, String>> =
-    OnceLock::new();
+struct ServoSlot {
+    tx: mpsc::UnboundedSender<Cmd>,
+    thread: thread::JoinHandle<()>,
+}
+
+static SERVO_TX: OnceLock<std::result::Result<ServoSlot, String>> = OnceLock::new();
 
 #[derive(Default)]
 struct WakeFlag {
@@ -240,12 +246,13 @@ impl ServoBackend {
                     .name("kovax-servo".into())
                     .spawn(move || servo_thread(rx, wake_thread))
                 {
-                    Ok(_) => Ok(tx),
+                    Ok(thread) => Ok(ServoSlot { tx, thread }),
                     Err(e) => Err(format!("failed to start Servo thread: {e}")),
                 }
             })
             .as_ref()
             .map_err(|e| KovaxError::Backend(e.clone()))?
+            .tx
             .clone();
 
         Ok(Self { tx, policy })
@@ -298,9 +305,10 @@ fn servo_thread(mut rx: mpsc::UnboundedReceiver<Cmd>, wake: Arc<WakeFlag>) {
     let mut order: Vec<String> = Vec::new();
     let mut active: Option<String> = None;
 
+    let stop = Cell::new(false);
     loop {
         while let Ok(cmd) = rx.try_recv() {
-            handle_cmd(
+            if dispatch_cmd(
                 cmd,
                 &mut CmdLoop {
                     servo: &servo,
@@ -309,29 +317,76 @@ fn servo_thread(mut rx: mpsc::UnboundedReceiver<Cmd>, wake: Arc<WakeFlag>) {
                     tabs: &mut tabs,
                     order: &mut order,
                     active: &mut active,
+                    stop: &stop,
                 },
-            );
+            ) {
+                // Servo globals init once, so this thread is not replaced.
+                // Forget the context too: dropping it on the way out crashes
+                // the leaked Servo. The forgotten Servo clone keeps the
+                // engine from running its teardown.
+                std::mem::forget(ctx);
+                return;
+            }
         }
 
         match rx.try_recv() {
-            Ok(cmd) => handle_cmd(
-                cmd,
-                &mut CmdLoop {
-                    servo: &servo,
-                    ctx: ctx.clone(),
-                    wake: &wake,
-                    tabs: &mut tabs,
-                    order: &mut order,
-                    active: &mut active,
-                },
-            ),
+            Ok(cmd) => {
+                if dispatch_cmd(
+                    cmd,
+                    &mut CmdLoop {
+                        servo: &servo,
+                        ctx: ctx.clone(),
+                        wake: &wake,
+                        tabs: &mut tabs,
+                        order: &mut order,
+                        active: &mut active,
+                        stop: &stop,
+                    },
+                ) {
+                    std::mem::forget(ctx);
+                    return;
+                }
+            }
             Err(mpsc::error::TryRecvError::Empty) => {
-                servo.spin_event_loop();
+                let spun = catch_unwind(AssertUnwindSafe(|| servo.spin_event_loop()));
+                if let Err(payload) = spun {
+                    tracing::error!(
+                        "Servo event loop panicked: {}",
+                        panic_message(payload.as_ref())
+                    );
+                }
                 wake.wait_and_take(Duration::from_millis(10));
             }
             Err(mpsc::error::TryRecvError::Disconnected) => break,
         }
     }
+}
+
+fn dispatch_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) -> bool {
+    // A panic used to kill this thread. SERVO_TX is a OnceLock, and Servo
+    // globals init once per process, so the thread cannot be replaced.
+    // Dropping the oneshot answers the caller; later commands still run.
+    let stop = state.stop;
+    let panicked = catch_unwind(AssertUnwindSafe(|| {
+        handle_cmd(cmd, state);
+    }));
+    if let Err(payload) = panicked {
+        tracing::error!(
+            "Servo command panicked: {}",
+            panic_message(payload.as_ref())
+        );
+    }
+    stop.get()
+}
+
+fn panic_message(payload: &(dyn Any + Send)) -> String {
+    if let Some(message) = payload.downcast_ref::<&str>() {
+        return (*message).to_string();
+    }
+    if let Some(message) = payload.downcast_ref::<String>() {
+        return message.clone();
+    }
+    "non-string panic payload".to_string()
 }
 
 fn reject_cmd(cmd: Cmd, msg: &str) {
@@ -416,12 +471,14 @@ struct CmdLoop<'a> {
     tabs: &'a mut HashMap<String, TabState>,
     order: &'a mut Vec<String>,
     active: &'a mut Option<String>,
+    stop: &'a Cell<bool>,
 }
 
 fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
     let servo = state.servo;
     let wake = state.wake;
     let ctx = state.ctx.clone();
+    let stop = state.stop;
     let tabs = &mut *state.tabs;
     let order = &mut *state.order;
     let active = &mut *state.active;
@@ -431,8 +488,10 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
             order.clear();
             *active = None;
             let _ = resp.send(Ok(()));
-            // Leak servo to avoid SpiderMonkey teardown crashes.
+            // Leak servo to avoid SpiderMonkey teardown crashes, then leave
+            // the thread. A second Servo cannot be built in this process.
             std::mem::forget(servo.clone());
+            stop.set(true);
         }
         Cmd::Health { resp } => {
             let _ = resp.send(Ok(()));
@@ -1458,6 +1517,13 @@ impl BrowserBackend for ServoBackend {
 
     async fn health(&self) -> Result<()> {
         self.send(|resp| Cmd::Health { resp }).await
+    }
+
+    fn running(&self) -> bool {
+        SERVO_TX
+            .get()
+            .and_then(|slot| slot.as_ref().ok())
+            .is_some_and(|slot| !slot.thread.is_finished())
     }
 
     async fn get_cookies(&self, tab_id: &str) -> Result<Vec<PersistedCookie>> {

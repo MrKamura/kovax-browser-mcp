@@ -120,6 +120,12 @@ pub trait BrowserBackend: Send + Sync {
         Ok(())
     }
 
+    /// False once the backend thread has exited. A dead thread is not restarted:
+    /// Servo process globals initialize once.
+    fn running(&self) -> bool {
+        true
+    }
+
     async fn get_cookies(&self, tab_id: &str) -> Result<Vec<PersistedCookie>>;
 
     async fn set_cookies(&self, tab_id: &str, cookies: &[PersistedCookie]) -> Result<()>;
