@@ -7,27 +7,27 @@
     "url": "https://github.com/MrKamura/kovax-mcp",
     "source": "github"
   },
-  "version": "1.1.1",
+  "version": "1.1.2",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/MrKamura/kovax-mcp/releases/download/v1.1.1/kovax-mcp-1.1.1-windows-x86_64.exe",
-      "version": "1.1.1",
-      "fileSha256": "612f0f172885424905fd31bab2325d391d013bab0deb3e4951b070bdf8d2af30",
+      "identifier": "https://github.com/MrKamura/kovax-mcp/releases/download/v1.1.2/kovax-mcp-1.1.2-windows-x86_64.exe",
+      "version": "1.1.2",
+      "fileSha256": "9b8ffaf182914ed552ecc7f4a1fbe42fd6ae21e4f3580f5d503289639a6fe37a",
       "transport": { "type": "stdio" }
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/MrKamura/kovax-mcp/releases/download/v1.1.1/kovax-mcp-1.1.1-linux-x86_64",
-      "version": "1.1.1",
-      "fileSha256": "59a8b2749403803bfcc62299b570ce53f0500122afb33edf90faf0a9abade37f",
+      "identifier": "https://github.com/MrKamura/kovax-mcp/releases/download/v1.1.2/kovax-mcp-1.1.2-linux-x86_64",
+      "version": "1.1.2",
+      "fileSha256": "e1ec3dc7460286f837ce27c3135795e906f6ed1a2d56aff3173891377abba49c",
       "transport": { "type": "stdio" }
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/MrKamura/kovax-mcp/releases/download/v1.1.1/kovax-mcp-1.1.1-macos-aarch64",
-      "version": "1.1.1",
-      "fileSha256": "e7db03667af9ed6eff61bf1e207c6329cae90e6f766e972b9ecae5bc34585ec7",
+      "identifier": "https://github.com/MrKamura/kovax-mcp/releases/download/v1.1.2/kovax-mcp-1.1.2-macos-aarch64",
+      "version": "1.1.2",
+      "fileSha256": "e10416dff5a25e4d9f14883a7aacbc97bd3ddaed5b65759fba91a2a1516a17cb",
       "transport": { "type": "stdio" }
     }
   ]

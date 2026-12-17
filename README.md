@@ -152,14 +152,16 @@ Docs: [`architecture`](docs/architecture.md) · [`servo`](docs/servo-implementat
 
 ## Measured against Playwright Chromium
 
-Windows, 16 Dec 2026, Servo 0.1.4 (release 1.1.1). Not re-run on Servo 0.9.0. Five repeats of one URL, process already running. Figures are medians. Kovax observation is `snapshot`. Playwright 1.66 observation is `page.aria_snapshot(mode="ai")`. Model time is not included. Each cell is Kovax / Playwright.
+Windows, 17 Dec 2026, Servo 0.9.0 (release 1.1.2). Five repeats of one URL, process already running. Figures are medians, including character counts. Kovax observation is `snapshot`. Playwright 1.66 observation is `page.aria_snapshot(mode="ai")`. Model time is not included. Each cell is Kovax / Playwright. Pages: `https://example.com/`, `https://news.ycombinator.com/`, `https://www.rust-lang.org/`, `https://en.wikipedia.org/wiki/Rust_(programming_language)`.
 
 | Page | Open | Observe | Characters | RSS |
 |------|------|---------|------------|-----|
-| example.com | 34 ms / 13 ms | 20 ms / 23 ms | 118 / 1,189 | 125 / 197 MB |
-| news.ycombinator.com | 269 ms / 230 ms | 20 ms / 77 ms | 6,570 / 44,223 | 149 / 234 MB |
+| example.com | 29 ms / 15 ms | 25 ms / 25 ms | 118 / 1,189 | 114 / 197 MB |
+| news.ycombinator.com | 243 ms / 274 ms | 18 ms / 84 ms | 6,406 / 44,027 | 135 / 234 MB |
+| rust-lang.org | 125 ms / 19 ms | 38 ms / 52 ms | 1,518 / 11,490 | 165 / 227 MB |
+| Wikipedia: Rust | 215 ms / 282 ms | 291 ms / 648 ms | 65,336 / 524,016 | 349 / 409 MB |
 
-Chromium opened both pages faster. On Hacker News the Kovax tree was 6.7× shorter (6,570 vs 44,223 characters) and was built faster (20 ms vs 77 ms). RSS was lower on both pages. Reproduce with `python benchmarks/servo_vs_chrome.py`.
+The Kovax tree was shorter on every page: 10× on example.com, 6.9× on Hacker News, 7.6× on rust-lang.org, and 8.0× on the Wikipedia article. Chromium opened example.com and rust-lang.org faster. Kovax opened Hacker News and the article faster. RSS was lower for Kovax on every page. On the Wikipedia article both processes were still growing at the fifth run, so that RSS median is not a plateau. Reproduce with `python benchmarks/servo_vs_chrome.py`.
 
 ## How big an observation is
 
