@@ -55,7 +55,20 @@ Still one agent / one browser per process.
 
 ## Docker
 
-Build the image on Linux (Servo system deps). Default backend is `servo`. `docker-compose.yml` requires `KOVAX_HTTP_TOKEN` because the container binds `0.0.0.0`.
+Published image (Linux amd64, same binary as the GitHub Release):
+
+```bash
+docker pull mrkamura/kovax-mcp:1.1.3
+# or
+docker pull mrkamura/kovax-mcp:latest
+
+token=$(openssl rand -hex 32)
+docker run --rm -p 3000:3000 \
+  -e KOVAX_HTTP_TOKEN=$token \
+  mrkamura/kovax-mcp:latest
+```
+
+Build from source on Linux (Servo system deps) with the root `Dockerfile`. Default backend is `servo`. `docker-compose.yml` requires `KOVAX_HTTP_TOKEN` because the container binds `0.0.0.0`.
 
 ```bash
 token=$(openssl rand -hex 32)
