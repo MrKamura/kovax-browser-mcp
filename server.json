@@ -7,27 +7,27 @@
     "url": "https://github.com/MrKamura/kovax-browser-mcp",
     "source": "github"
   },
-  "version": "1.1.2",
+  "version": "1.1.3",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/MrKamura/kovax-browser-mcp/releases/download/v1.1.2/kovax-mcp-1.1.2-windows-x86_64.exe",
-      "version": "1.1.2",
-      "fileSha256": "9b8ffaf182914ed552ecc7f4a1fbe42fd6ae21e4f3580f5d503289639a6fe37a",
+      "identifier": "https://github.com/MrKamura/kovax-browser-mcp/releases/download/v1.1.3/kovax-mcp-1.1.3-windows-x86_64.exe",
+      "version": "1.1.3",
+      "fileSha256": "6793ae195c88c2c7f38c28d6b48d9385454683b33e3f8b0c4ddcf7a4c869dfec",
       "transport": { "type": "stdio" }
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/MrKamura/kovax-browser-mcp/releases/download/v1.1.2/kovax-mcp-1.1.2-linux-x86_64",
-      "version": "1.1.2",
-      "fileSha256": "e1ec3dc7460286f837ce27c3135795e906f6ed1a2d56aff3173891377abba49c",
+      "identifier": "https://github.com/MrKamura/kovax-browser-mcp/releases/download/v1.1.3/kovax-mcp-1.1.3-linux-x86_64",
+      "version": "1.1.3",
+      "fileSha256": "8d028d89ddf9e26deb23f9511ad0671cb4fc51d889d9e3a1189be013649fde60",
       "transport": { "type": "stdio" }
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/MrKamura/kovax-browser-mcp/releases/download/v1.1.2/kovax-mcp-1.1.2-macos-aarch64",
-      "version": "1.1.2",
-      "fileSha256": "e10416dff5a25e4d9f14883a7aacbc97bd3ddaed5b65759fba91a2a1516a17cb",
+      "identifier": "https://github.com/MrKamura/kovax-browser-mcp/releases/download/v1.1.3/kovax-mcp-1.1.3-macos-aarch64",
+      "version": "1.1.3",
+      "fileSha256": "06476a48844b9be4481ea1f66f0aff6b28c0be1e28b0898cf91b72550eda4b9c",
       "transport": { "type": "stdio" }
     }
   ]
