@@ -39,7 +39,7 @@ The command downloads the latest Release for this machine, checks the published 
 
 On Windows the command is `kovax-mcp.exe`, and `libEGL.dll` plus `libGLESv2.dll` sit next to it. After the client restarts, `goto`, `snapshot`, `click`, and `fill` show up in the agent chat. Rendering is offscreen; use `screenshot` for a PNG.
 
-Pin a version, Zed, HTTP, Docker, a CI snapshot, or a source build: [`docs/running.md`](docs/running.md).
+The commands cover Linux x86_64, macOS Apple silicon, and Windows x86_64. The printed JSON is the `mcpServers` block for Cursor and Claude Desktop. Linux on ARM, Intel Macs, and Windows on ARM have no published binary. Zed does not read `mcpServers`. Which command to run, and how other clients use the same binary: [`docs/running.md`](docs/running.md).
 
 ## Status
 

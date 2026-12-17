@@ -1,8 +1,38 @@
 # Other ways to run Kovax
 
-The README [quick start](../README.md#quick-start) is one command: it downloads the latest Release, checks SHA-256, and prints MCP JSON. This page is every other way to start the same binary.
+The README [quick start](../README.md#quick-start) is one command: it downloads the latest Release, checks SHA-256, and prints MCP JSON. This page is which machines and clients that command covers, and every other way to start the same binary.
 
 Quality gate: **Linux x86_64**. Tagged releases also publish Windows x86_64 and macOS Apple silicon. Windows packs include ANGLE DLLs. Prefer a GitHub Release over an Actions artifact link. Chrome Safe Browsing often blocks unsigned `.exe` zips from the Actions CDN. Details: [`download-and-trust.md`](download-and-trust.md).
+
+## Where the quick start works
+
+Two commands, three builds. The script checks the OS and CPU and exits if this machine has no published binary.
+
+| Machine | Command | Installed file |
+|---------|---------|----------------|
+| Linux x86_64 | `curl … \| bash` | `~/.local/kovax-mcp/kovax-mcp` |
+| macOS Apple silicon | `curl … \| bash` | `~/.local/kovax-mcp/kovax-mcp` |
+| Windows x86_64 | `irm … \| iex` | `%USERPROFILE%\.local\kovax-mcp\kovax-mcp.exe` |
+
+Windows also needs `libEGL.dll` and `libGLESv2.dll` in that same folder. The PowerShell installer copies them there.
+
+`curl | bash` on Windows runs only inside Git Bash (or another Bash that reports itself as MSYS/MinGW). It installs the Windows build, not the Linux one, and prints a `C:/…` path. From WSL the same command installs the Linux binary inside the distro. A Cursor or Claude Desktop process running on Windows does not see that WSL path; use the PowerShell command for a Windows client.
+
+These machines get an error instead of a download, because the Release has no binary for them:
+
+- Linux on ARM
+- macOS on Intel
+- Windows on ARM
+
+### Clients
+
+The installer prints JSON, and writes the same text to `~/.local/kovax-mcp/mcp.json`. The top-level key is `mcpServers`. That is the shape Cursor and Claude Desktop read. Paste it into `.cursor/mcp.json` or the client's MCP settings, then restart the client.
+
+Zed reads `context_servers` in its own settings file, not `mcpServers`. Copy the `command` path from the printed JSON into the Zed example below. Dropping `mcp.json` into Zed does nothing.
+
+Any other host that can start a local program and speak MCP over stdio can use the installed binary. The path is the `command` value. The file name, the wrapper key, and where that file lives belong to the host. The installer does not write those.
+
+HTTP and Docker, below, are a different setup: the client connects to a URL instead of spawning this binary.
 
 ## Pin a version or choose a directory
 
@@ -46,7 +76,7 @@ pwsh scripts/download-ci-build.ps1
 
 ## Zed
 
-Zed uses `context_servers`, not `mcpServers`.
+Zed uses `context_servers`, not `mcpServers`. The examples show that shape. Set `command` to the path the installer printed (`~/.local/kovax-mcp/kovax-mcp`, or `kovax-mcp.exe` on Windows).
 
 - Linux: [`examples/zed-settings-linux.json`](../examples/zed-settings-linux.json)
 - Windows: [`examples/zed-settings.json`](../examples/zed-settings.json)
