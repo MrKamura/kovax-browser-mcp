@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-17
+
 ### Added
 
 - `scripts/install.sh` and `scripts/install.ps1`: one command downloads the latest Release, checks SHA-256, and prints MCP client JSON. The README quick start is that command. `docs/running.md` lists the three supported machines, the `mcpServers` clients, and the other launch paths.
@@ -21,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `BrowserRuntime::new_tab` / `BrowserRuntime::close_tab` keep the active-tab pointer consistent.
 - `ServoBackend::post_nav_check` — shared post-load policy check for navigate / back / forward / reload.
 - Tool annotation tests for all nine new tools (`tests/tool_annotations.rs`).
+
+### Fixed
+
+- A panic inside a Servo command is logged and no longer kills the only Servo thread. Servo still cannot be started a second time in the process. `status` reports `ready: false` once that thread has exited. `Shutdown` leaves the thread and does not tear the engine down.
 
 ### Known limitations
 
