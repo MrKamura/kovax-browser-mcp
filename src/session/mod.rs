@@ -81,6 +81,24 @@ impl BrowserRuntime {
         Ok(info)
     }
 
+    /// Create a new tab and make it the active tab.
+    pub async fn new_tab(&self, url: Option<&str>) -> Result<TabInfo> {
+        let info = self.backend.create_tab(url).await?;
+        *self.active_tab.lock().await = Some(info.id.clone());
+        Ok(info)
+    }
+
+    /// Close a tab. If it was the active tab, clear the active pointer so the
+    /// next [`require_active_tab`] falls back to a remaining tab.
+    pub async fn close_tab(&self, tab_id: &str) -> Result<()> {
+        self.backend.close_tab(tab_id).await?;
+        let mut active = self.active_tab.lock().await;
+        if active.as_deref() == Some(tab_id) {
+            *active = None;
+        }
+        Ok(())
+    }
+
     /// Persist cookies for the configured profile (if any) and shut down.
     pub async fn shutdown(&self) -> Result<()> {
         if let Some(ref profile) = self.cookie_profile {

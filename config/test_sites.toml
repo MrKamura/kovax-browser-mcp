@@ -1,0 +1,132 @@
+# Top 100 Websites for Servo Compatibility Testing
+# Categories: news, social, ecommerce, docs, media, tools, other
+
+[sites]
+
+# News & Media (20 sites)
+news = [
+  "https://www.bbc.com",
+  "https://www.cnn.com",
+  "https://www.reuters.com",
+  "https://apnews.com",
+  "https://www.theguardian.com",
+  "https://www.nytimes.com",
+  "https://www.wsj.com",
+  "https://www.washingtonpost.com",
+  "https://www.ft.com",
+  "https://www.bloomberg.com",
+  "https://www.forbes.com",
+  "https://www.businessinsider.com",
+  "https://www.techcrunch.com",
+  "https://www.theverge.com",
+  "https://www.arstechnica.com",
+  "https://www.wired.com",
+  "https://www.nationalgeographic.com",
+  "https://www.scientificamerican.com",
+  "https://www.nature.com",
+  "https://www.smithsonianmag.com",
+]
+
+# Social & Community (15 sites)
+social = [
+  "https://www.reddit.com",
+  "https://news.ycombinator.com",
+  "https://www.producthunt.com",
+  "https://medium.com",
+  "https://dev.to",
+  "https://stackoverflow.com",
+  "https://github.com",
+  "https://gitlab.com",
+  "https://www.pinterest.com",
+  "https://www.linkedin.com",
+  "https://www.facebook.com",
+  "https://twitter.com",
+  "https://www.instagram.com",
+  "https://www.tiktok.com",
+  "https://www.discord.com",
+]
+
+# E-commerce (15 sites)
+ecommerce = [
+  "https://www.amazon.com",
+  "https://www.ebay.com",
+  "https://www.etsy.com",
+  "https://www.walmart.com",
+  "https://target.com",
+  "https://www.bestbuy.com",
+  "https://www.homedepot.com",
+  "https://www.lowes.com",
+  "https://www.costco.com",
+  "https://www.wayfair.com",
+  "https://www.zappos.com",
+  "https://www.nordstrom.com",
+  "https://www.macys.com",
+  "https://www.sephora.com",
+  "https://www.chewy.com",
+]
+
+# Documentation & Technical (20 sites)
+docs = [
+  "https://developer.mozilla.org",
+  "https://docs.python.org",
+  "https://doc.rust-lang.org",
+  "https://react.dev",
+  "https://vuejs.org",
+  "https://angular.io",
+  "https://svelte.dev",
+  "https://nextjs.org",
+  "https://nuxtjs.org",
+  "https://webpack.js.org",
+  "https://vitejs.dev",
+  "https://tailwindcss.com",
+  "https://getbootstrap.com",
+  "https://jquery.com",
+  "https://nodejs.org",
+  "https://deno.land",
+  "https://bun.sh",
+  "https://www.typescriptlang.org",
+  "https://eslint.org",
+  "https://prettier.io",
+]
+
+# Tools & Services (15 sites)
+tools = [
+  "https://www.google.com",
+  "https://www.wikipedia.org",
+  "https://translate.google.com",
+  "https://maps.google.com",
+  "https://drive.google.com",
+  "https://docs.google.com",
+  "https://mail.google.com",
+  "https://outlook.live.com",
+  "https://www.dropbox.com",
+  "https://www.notion.so",
+  "https://www.evernote.com",
+  "https://trello.com",
+  "https://asana.com",
+  "https://slack.com",
+  "https://zoom.us",
+]
+
+# Media & Entertainment (10 sites)
+media = [
+  "https://www.youtube.com",
+  "https://vimeo.com",
+  "https://www.twitch.tv",
+  "https://open.spotify.com",
+  "https://soundcloud.com",
+  "https://www.netflix.com",
+  "https://www.hulu.com",
+  "https://www.disneyplus.com",
+  "https://www.hbomax.com",
+  "https://www.pandora.com",
+]
+
+# Other Popular Sites (5 sites)
+other = [
+  "https://www.example.com",
+  "https://www.rust-lang.org",
+  "https://www.python.org",
+  "https://www.gnu.org",
+  "https://www.eff.org",
+]

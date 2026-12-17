@@ -77,6 +77,51 @@ fn fill_hints() {
 }
 
 #[test]
+fn back_hints() {
+    assert_hints("back", false, false, false, true);
+}
+
+#[test]
+fn forward_hints() {
+    assert_hints("forward", false, false, false, true);
+}
+
+#[test]
+fn reload_hints() {
+    assert_hints("reload", false, false, true, true);
+}
+
+#[test]
+fn scroll_hints() {
+    assert_hints("scroll", false, false, false, false);
+}
+
+#[test]
+fn hover_hints() {
+    assert_hints("hover", false, false, true, false);
+}
+
+#[test]
+fn select_option_hints() {
+    assert_hints("select_option", false, false, true, false);
+}
+
+#[test]
+fn press_key_hints() {
+    assert_hints("press_key", false, false, false, true);
+}
+
+#[test]
+fn new_tab_hints() {
+    assert_hints("new_tab", false, false, false, true);
+}
+
+#[test]
+fn close_tab_hints() {
+    assert_hints("close_tab", false, true, true, false);
+}
+
+#[test]
 fn tabs_hints() {
     assert_hints("tabs", true, false, true, false);
 }

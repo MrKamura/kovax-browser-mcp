@@ -148,7 +148,7 @@ A timed run against Playwright Chromium is in the table further down. The token 
 - Content blocking applies to the `goto` URL only, not to subresources.
 - Quality gate is Linux x86_64. Windows and macOS ship in GitHub Releases and CI Artifacts (Windows needs ANGLE DLLs beside the exe).
 
-Docs: [`architecture`](docs/architecture.md) · [`servo`](docs/servo-implementation.md) · [`build`](docs/build-from-source.md) · [`deploy`](docs/deployment.md) · [`download & trust`](docs/download-and-trust.md) · [`comparison`](docs/COMPARISON.md).
+Docs: [`architecture`](docs/architecture.md) · [`servo`](docs/servo-implementation.md) · [`build`](docs/build-from-source.md) · [`deploy`](docs/deployment.md) · [`download & trust`](docs/download-and-trust.md) · [`comparison`](docs/COMPARISON.md) · [`compatibility`](docs/compatibility/README.md) · [`final report`](docs/compatibility/FINAL_REPORT_EN.md) · [`complete results`](docs/compatibility/COMPLETE_RESULTS.md) · [`VPN notice`](docs/compatibility/VPN_NOTICE.md).
 
 ## Measured against Playwright Chromium
 
