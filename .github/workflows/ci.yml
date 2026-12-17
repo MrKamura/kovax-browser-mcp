@@ -57,7 +57,15 @@ jobs:
         run: cargo fmt --check
 
       - name: Clippy
-        run: cargo clippy -- -D warnings
+        run: |
+          cargo clippy --message-format short 2>&1 | tee clippy_output.txt || true
+          {
+            echo '## Clippy output'
+            echo '```'
+            cat clippy_output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cargo clippy -- -D warnings
 
       - name: Build
         run: cargo build --verbose
