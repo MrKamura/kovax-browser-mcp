@@ -119,11 +119,19 @@ MCP endpoint: `http://localhost:3000/mcp`
 
 ## Docker
 
-Build the image on Linux.
+Published image (Linux amd64, same binary as the GitHub Release):
+
+```bash
+docker pull mrkamura/kovax-mcp:latest
+# The image binds 0.0.0.0 and refuses to start without a token.
+token=$(openssl rand -hex 32)
+docker run -p 3000:3000 -e KOVAX_HTTP_TOKEN=$token mrkamura/kovax-mcp:latest
+```
+
+Or build from source on Linux:
 
 ```bash
 docker build -t kovax-mcp .
-# The image binds 0.0.0.0 and refuses to start without a token.
 token=$(openssl rand -hex 32)
 docker run -p 3000:3000 -e KOVAX_HTTP_TOKEN=$token kovax-mcp
 ```

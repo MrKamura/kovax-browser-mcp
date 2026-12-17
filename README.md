@@ -54,7 +54,7 @@ The commands cover Linux x86_64, macOS Apple silicon, and Windows x86_64. The pr
 | Rate limiting | ✅ shipped, off until configured |
 | Content blocking | ✅ shipped, off until configured |
 | Python / TypeScript SDK | ✅ single-agent (no session tools) |
-| Docker deployment | ✅ (build on Linux) |
+| Docker deployment | ✅ (`docker pull mrkamura/kovax-mcp`) |
 | Stub / Chrome / CDP | ❌ removed |
 
 ## Tools
