@@ -758,11 +758,12 @@ impl KovaxServer {
         match self.runtime.new_tab(url.as_ref().map(|u| u.as_str())).await {
             Ok(info) => {
                 // Post-check the landed URL (redirects are not pre-gated).
-                if let Err(_) = self
+                if self
                     .runtime
                     .policy()
                     .check_navigation_resolved(&info.url)
                     .await
+                    .is_err()
                 {
                     let _ = self.runtime.close_tab(&info.id).await;
                     let msg = format!("redirect to blocked host: {}", info.url);
