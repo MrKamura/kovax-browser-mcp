@@ -14,6 +14,18 @@ Unsigned Windows `.exe` / `.zip` downloads are often flagged by **Chrome Safe Br
 
 Chrome Safe Browsing and SmartScreen do **not** read GitHub Attestations. Attestations prove *which CI run* produced the bytes; they do not silence the browser warning.
 
+## One command
+
+The installer downloads the latest Release for this machine, checks the published SHA-256, and prints MCP JSON.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.sh | bash
+```
+
+```powershell
+irm https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.ps1 | iex
+```
+
 ## Recommended install (Windows)
 
 Prefer a **Release** asset, not an Actions “Artifacts” zip:

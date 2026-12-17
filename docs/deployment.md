@@ -1,5 +1,7 @@
 # Deployment
 
+The README [quick start](../README.md#quick-start) installs a Release and prints MCP JSON. Other local launch paths are in [`running.md`](running.md).
+
 **Servo-only**, single-agent (one process = one cookie jar), always offscreen. Quality gate: **Linux x86_64**. Tagged **Releases** and the **Artifacts** workflow both publish native Linux x86_64, Windows (MSVC + ANGLE DLLs), and macOS aarch64. One binary per platform.
 
 See [`build-from-source.md`](build-from-source.md), [`download-and-trust.md`](download-and-trust.md), and:
