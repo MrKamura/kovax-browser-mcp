@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `scripts/install.sh` and `scripts/install.ps1`: one command downloads the latest Release, checks SHA-256, and prints MCP client JSON. The README quick start is that command. Other launch paths are in `docs/running.md`.
+- `scripts/install.sh` and `scripts/install.ps1`: one command downloads the latest Release, checks SHA-256, and prints MCP client JSON. The README quick start is that command. `docs/running.md` lists the three supported machines, the `mcpServers` clients, and the other launch paths.
 - **Nine new MCP tools** closing the browser-automation gaps flagged by directory reviews:
   - `back` / `forward` — step through session history (final URL re-checked by policy).
   - `reload` — reload the current page.
