@@ -1,11 +1,11 @@
 # Kovax MCP
 
 [![M8ven Score](https://m8ven.ai/badge/mcp/mrkamura-kovax-mcp-84v8ad?v=02227eb3ade8463397289ae1d12d7b36)](https://m8ven.ai/mcp/mrkamura-kovax-mcp-84v8ad?s=readme)
-[![Listed on Best MCP](https://bestmcp.it/badge/github/MrKamura/kovax-mcp.svg)](https://bestmcp.it/browser-automation/kovax/?utm_source=github&utm_medium=readme_badge&utm_campaign=badge)
+[![Listed on Best MCP](https://bestmcp.it/badge/github/MrKamura/kovax-browser-mcp.svg)](https://bestmcp.it/browser-automation/kovax/?utm_source=github&utm_medium=readme_badge&utm_campaign=badge)
 
 ![Kovax MCP — Servo, offscreen, single-agent](./docs-site/cover.jpg)
 
-**[mrkamura.github.io/kovax-mcp](https://mrkamura.github.io/kovax-mcp)** — Landing page & docs
+**[mrkamura.github.io/kovax-browser-mcp](https://mrkamura.github.io/kovax-browser-mcp)** — Landing page & docs
 
 Agent-native browser runtime for AI agents — exposed over [MCP](https://modelcontextprotocol.io).
 
@@ -14,11 +14,11 @@ Embeds **Servo** (no Chrome). One process = one cookie jar (**single-agent**). C
 ## Quick start
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/MrKamura/kovax-browser-mcp/master/scripts/install.sh | bash
 ```
 
 ```powershell
-irm https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/MrKamura/kovax-browser-mcp/master/scripts/install.ps1 | iex
 ```
 
 The command downloads the latest Release for this machine, checks the published SHA-256, and installs to `~/.local/kovax-mcp/`. It prints JSON for Cursor or Claude Desktop. Paste that into `.cursor/mcp.json` or the client's MCP settings, then restart. A copy is also written to `~/.local/kovax-mcp/mcp.json`.
@@ -242,7 +242,7 @@ Use a file when you need host allowlists, rate limits, content blocking, or cust
 
 ```bash
 curl -fsSL -o /etc/kovax/kovax.toml \
-  https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/config/default.toml
+  https://raw.githubusercontent.com/MrKamura/kovax-browser-mcp/master/config/default.toml
 ```
 
 ```json
@@ -303,4 +303,4 @@ The server is listed on [Glama](https://glama.ai/mcp/servers/MrKamura/kovax-mcp)
 
 MIT
 
-Author [MrKamura](https://github.com/MrKamura/kovax-mcp/commits?author=MrKamura)
+Author [MrKamura](https://github.com/MrKamura/kovax-browser-mcp/commits?author=MrKamura)

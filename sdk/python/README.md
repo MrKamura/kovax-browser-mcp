@@ -5,6 +5,12 @@ Python client for the Kovax MCP browser runtime (Servo, single-agent).
 ## Install
 
 ```bash
+pip install kovax-browser-sdk
+```
+
+From a checkout of this repo:
+
+```bash
 pip install -e sdk/python/
 ```
 

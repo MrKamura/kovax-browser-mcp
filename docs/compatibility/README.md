@@ -142,7 +142,7 @@ This table is updated:
 
 Found a site that's misclassified? Have a suggestion? 
 
-- Open an issue: [GitHub Issues](https://github.com/MrKamura/kovax-mcp/issues)
+- Open an issue: [GitHub Issues](https://github.com/MrKamura/kovax-browser-mcp/issues)
 - Include: URL, expected behavior, actual behavior, error messages
 
 ## License

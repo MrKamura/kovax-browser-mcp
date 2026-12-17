@@ -1,4 +1,4 @@
-﻿# Download a GitHub Release asset (preferred over Actions artifacts — better for Chrome).
+# Download a GitHub Release asset (preferred over Actions artifacts — better for Chrome).
 # Usage:
 #   pwsh scripts/download-release.ps1 -Tag v1.1.3
 #   pwsh scripts/download-release.ps1 -Tag v1.1.3 -InstallDir "$env:USERPROFILE\.local\kovax-mcp"
@@ -6,7 +6,7 @@
 
 param(
     [Parameter(Mandatory = $true)][string]$Tag,
-    [string]$Repo = "MrKamura/kovax-mcp",
+    [string]$Repo = "MrKamura/kovax-browser-mcp",
     [string]$InstallDir = "$env:USERPROFILE\.local\kovax-mcp"
 )
 
