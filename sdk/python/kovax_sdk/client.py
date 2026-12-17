@@ -66,11 +66,14 @@ class KovaxClient:
         if not self._process or not self._process.stdin or not self._process.stdout:
             raise RuntimeError("Not connected. Call start() first.")
 
-        data = json.dumps(message)
-        content = f"Content-Length: {len(data)}\r\n\r\n{data}"
-        self._process.stdin.write(content.encode())
+        body = json.dumps(message).encode()
+        header = f"Content-Length: {len(body)}\r\n\r\n".encode()
+        self._process.stdin.write(header + body)
         self._process.stdin.flush()
 
+        # Notifications have no id and no response.
+        if "id" not in message:
+            return {}
         return await self._read_response()
 
     async def _read_response(self) -> dict:

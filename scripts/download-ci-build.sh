@@ -8,7 +8,7 @@
 # Requires: gh (authenticated), jq
 set -euo pipefail
 
-REPO="${REPO:-MrKamura/kovax-mcp}"
+REPO="${REPO:-MrKamura/kovax-browser-mcp}"
 WORKFLOW="${WORKFLOW:-artifacts.yml}"
 INSTALL_DIR="${INSTALL_DIR:-$HOME/.local/kovax-mcp}"
 PLATFORM="${1:-}"

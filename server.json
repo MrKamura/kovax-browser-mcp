@@ -4,28 +4,28 @@
   "title": "Kovax",
   "description": "Local MCP browser for agents. Embedded Servo, offscreen a11y tree, policy on navigation.",
   "repository": {
-    "url": "https://github.com/MrKamura/kovax-mcp",
+    "url": "https://github.com/MrKamura/kovax-browser-mcp",
     "source": "github"
   },
   "version": "1.1.2",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/MrKamura/kovax-mcp/releases/download/v1.1.2/kovax-mcp-1.1.2-windows-x86_64.exe",
+      "identifier": "https://github.com/MrKamura/kovax-browser-mcp/releases/download/v1.1.2/kovax-mcp-1.1.2-windows-x86_64.exe",
       "version": "1.1.2",
       "fileSha256": "9b8ffaf182914ed552ecc7f4a1fbe42fd6ae21e4f3580f5d503289639a6fe37a",
       "transport": { "type": "stdio" }
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/MrKamura/kovax-mcp/releases/download/v1.1.2/kovax-mcp-1.1.2-linux-x86_64",
+      "identifier": "https://github.com/MrKamura/kovax-browser-mcp/releases/download/v1.1.2/kovax-mcp-1.1.2-linux-x86_64",
       "version": "1.1.2",
       "fileSha256": "e1ec3dc7460286f837ce27c3135795e906f6ed1a2d56aff3173891377abba49c",
       "transport": { "type": "stdio" }
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/MrKamura/kovax-mcp/releases/download/v1.1.2/kovax-mcp-1.1.2-macos-aarch64",
+      "identifier": "https://github.com/MrKamura/kovax-browser-mcp/releases/download/v1.1.2/kovax-mcp-1.1.2-macos-aarch64",
       "version": "1.1.2",
       "fileSha256": "e10416dff5a25e4d9f14883a7aacbc97bd3ddaed5b65759fba91a2a1516a17cb",
       "transport": { "type": "stdio" }

@@ -37,13 +37,13 @@ HTTP and Docker, below, are a different setup: the client connects to a URL inst
 ## Pin a version or choose a directory
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.sh | bash -s -- v1.1.3
+curl -fsSL https://raw.githubusercontent.com/MrKamura/kovax-browser-mcp/master/scripts/install.sh | bash -s -- v1.1.3
 ```
 
 ```powershell
 $env:KOVAX_VERSION = "v1.1.3"
 $env:KOVAX_INSTALL_DIR = "$env:USERPROFILE\.local\kovax-mcp"
-irm https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/MrKamura/kovax-browser-mcp/master/scripts/install.ps1 | iex
 ```
 
 `KOVAX_INSTALL_DIR` works for the shell script too.

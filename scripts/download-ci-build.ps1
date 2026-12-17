@@ -5,7 +5,7 @@
 # Requires: gh (authenticated)
 
 param(
-    [string]$Repo = "MrKamura/kovax-mcp",
+    [string]$Repo = "MrKamura/kovax-browser-mcp",
     [string]$Workflow = "artifacts.yml",
     [string]$InstallDir = "$env:USERPROFILE\.local\kovax-mcp",
     [string]$Artifact = "kovax-mcp-windows-x86_64"

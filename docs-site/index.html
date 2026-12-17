@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kovax MCP — Agent-native browser runtime</title>
   <meta name="description" content="A local MCP browser for AI agents. Embedded Servo (single-agent, offscreen), a11y observations, policy on navigation. Releases for Linux, Windows, and macOS.">
-  <meta property="og:image" content="https://mrkamura.github.io/kovax-mcp/cover.jpg">
+  <meta property="og:image" content="https://mrkamura.github.io/kovax-browser-mcp/cover.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,640&family=IBM+Plex+Mono:wght@400;500&family=Literata:opsz,wght@7..72,560;7..72,640&family=Manrope:wght@400;500;600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
@@ -285,7 +285,7 @@
         <a href="#compare" data-i18n="nav_compare">Compare</a>
         <a href="#tools" data-i18n="nav_tools">Tools</a>
         <a href="#start" data-i18n="nav_start">Start</a>
-        <a href="https://github.com/MrKamura/kovax-mcp">GitHub</a>
+        <a href="https://github.com/MrKamura/kovax-browser-mcp">GitHub</a>
         <div class="lang-switch" role="group" aria-label="Language">
           <button type="button" data-lang-btn="en" aria-pressed="true">EN</button>
           <button type="button" data-lang-btn="ru" aria-pressed="false">RU</button>
@@ -304,9 +304,9 @@
         </p>
         <img class="cover" src="cover.jpg" width="1584" height="672" alt="Kovax MCP: Servo, offscreen, single-agent" data-i18n="cover_alt" data-i18n-attr="alt">
         <div class="actions">
-          <a class="btn btn-primary" href="https://github.com/MrKamura/kovax-mcp/releases" data-i18n="btn_download">Download releases</a>
+          <a class="btn btn-primary" href="https://github.com/MrKamura/kovax-browser-mcp/releases" data-i18n="btn_download">Download releases</a>
           <a class="btn btn-ghost" href="#start" data-i18n="btn_run">Run it locally</a>
-          <a class="btn btn-ghost" href="https://github.com/MrKamura/kovax-mcp/blob/master/docs/COMPARISON.md" data-i18n="btn_compare">Read the comparison</a>
+          <a class="btn btn-ghost" href="https://github.com/MrKamura/kovax-browser-mcp/blob/master/docs/COMPARISON.md" data-i18n="btn_compare">Read the comparison</a>
         </div>
         <div class="facts">
           <div class="fact">
@@ -426,7 +426,7 @@
             </tr>
           </tbody>
         </table>
-        <p class="benchmark-note" data-i18n="meas_note" data-i18n-html="1">Each cell is Kovax / Playwright Chromium. The Kovax tree was shorter on every page: 10&times; on example.com, 6.9&times; on Hacker News, 7.6&times; on rust-lang.org, and 8.0&times; on the Wikipedia article. Chromium opened example.com and rust-lang.org faster. Kovax opened the other two faster. On the Wikipedia article both processes were still growing at the fifth run. Reproduce with <a href="https://github.com/MrKamura/kovax-mcp/blob/master/benchmarks/servo_vs_chrome.py">benchmarks/servo_vs_chrome.py</a>.</p>
+        <p class="benchmark-note" data-i18n="meas_note" data-i18n-html="1">Each cell is Kovax / Playwright Chromium. The Kovax tree was shorter on every page: 10&times; on example.com, 6.9&times; on Hacker News, 7.6&times; on rust-lang.org, and 8.0&times; on the Wikipedia article. Chromium opened example.com and rust-lang.org faster. Kovax opened the other two faster. On the Wikipedia article both processes were still growing at the fifth run. Reproduce with <a href="https://github.com/MrKamura/kovax-browser-mcp/blob/master/benchmarks/servo_vs_chrome.py">benchmarks/servo_vs_chrome.py</a>.</p>
       </div>
     </section>
 
@@ -518,7 +518,7 @@
       <div class="wrap">
         <h2 data-i18n="start_title">Start</h2>
         <p class="sub" data-i18n="start_sub" data-i18n-html="1">One command downloads the latest Release, checks SHA-256, and prints MCP JSON. Paste it into the client and restart. Rendering is offscreen; use <span class="mono">screenshot</span> for a PNG.</p>
-        <pre><code>curl -fsSL https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.sh | bash</code></pre>
+        <pre><code>curl -fsSL https://raw.githubusercontent.com/MrKamura/kovax-browser-mcp/master/scripts/install.sh | bash</code></pre>
         <div class="cards">
           <div>
             <p class="card-label" data-i18n="start_stdio">Local host, stdio</p>
@@ -664,12 +664,12 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
     <div class="wrap foot">
       <div>
         <p data-i18n="foot_license">Kovax MCP is MIT licensed.</p>
-        <p class="authors" data-i18n="foot_author" data-i18n-html="1">Author <a href="https://github.com/MrKamura/kovax-mcp/commits?author=MrKamura">MrKamura</a></p>
+        <p class="authors" data-i18n="foot_author" data-i18n-html="1">Author <a href="https://github.com/MrKamura/kovax-browser-mcp/commits?author=MrKamura">MrKamura</a></p>
       </div>
       <nav>
-        <a href="https://github.com/MrKamura/kovax-mcp">GitHub</a>
-        <a href="https://github.com/MrKamura/kovax-mcp/releases" data-i18n="foot_releases">Releases</a>
-        <a href="https://github.com/MrKamura/kovax-mcp/blob/master/README.md">README</a>
+        <a href="https://github.com/MrKamura/kovax-browser-mcp">GitHub</a>
+        <a href="https://github.com/MrKamura/kovax-browser-mcp/releases" data-i18n="foot_releases">Releases</a>
+        <a href="https://github.com/MrKamura/kovax-browser-mcp/blob/master/README.md">README</a>
         <a href="https://modelcontextprotocol.io">MCP</a>
       </nav>
     </div>
@@ -703,7 +703,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         meas_obs: "Наблюдение",
         meas_chars: "Символы",
         meas_rss: "RSS",
-        meas_note: "В каждой клетке Kovax / Playwright Chromium. Дерево Kovax короче на каждой странице: в 10 раз на example.com, в 6,9 раза на Hacker News, в 7,6 раза на rust-lang.org и в 8,0 раза на статье Википедии. example.com и rust-lang.org быстрее открыл Chromium, две другие страницы — Kovax. На статье Википедии RSS обоих процессов ещё рос на пятом заходе. Повтор: <a href=\"https://github.com/MrKamura/kovax-mcp/blob/master/benchmarks/servo_vs_chrome.py\">benchmarks/servo_vs_chrome.py</a>.",
+        meas_note: "В каждой клетке Kovax / Playwright Chromium. Дерево Kovax короче на каждой странице: в 10 раз на example.com, в 6,9 раза на Hacker News, в 7,6 раза на rust-lang.org и в 8,0 раза на статье Википедии. example.com и rust-lang.org быстрее открыл Chromium, две другие страницы — Kovax. На статье Википедии RSS обоих процессов ещё рос на пятом заходе. Повтор: <a href=\"https://github.com/MrKamura/kovax-browser-mcp/blob/master/benchmarks/servo_vs_chrome.py\">benchmarks/servo_vs_chrome.py</a>.",
         shot_title: "Сценарий со скриншотами",
         shot_1: "<strong>Снимок, потом координаты, потом клик.</strong> Бенчмарк закладывает 3 скриншота на страницу.",
         shot_2: "<strong>~2 000 токенов картинки</strong> на скриншот, средняя оценка для Claude и GPT-4o.",
@@ -835,7 +835,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         mx_opt5: "⚙️ по запросу",
         matrix_legend: "✅ включено сразу · ⚙️ есть в бинарнике, выключено до настройки · ⚠️ частично · ❌ нет",
         foot_license: "Kovax MCP под лицензией MIT.",
-        foot_author: "Автор <a href=\"https://github.com/MrKamura/kovax-mcp/commits?author=MrKamura\">MrKamura</a>",
+        foot_author: "Автор <a href=\"https://github.com/MrKamura/kovax-browser-mcp/commits?author=MrKamura\">MrKamura</a>",
         foot_releases: "Релизы"
       };
 
@@ -860,7 +860,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         });
         var note = document.querySelector("#breakthrough .benchmark-note");
         if (!note) return;
-        var href = "https://github.com/MrKamura/kovax-mcp/blob/master/benchmarks/README.md";
+        var href = "https://github.com/MrKamura/kovax-browser-mcp/blob/master/benchmarks/README.md";
         note.innerHTML = lang === "ru"
           ? "Обновляет CI · <a href=\"" + href + "\">Методика</a>"
           : "Auto-updated by CI · <a href=\"" + href + "\">Methodology</a>";

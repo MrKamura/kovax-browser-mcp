@@ -1,12 +1,12 @@
 # Download the latest Kovax release and print MCP client JSON.
 #
-#   irm https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/MrKamura/kovax-browser-mcp/master/scripts/install.ps1 | iex
 #
 # Pin a tag with $env:KOVAX_VERSION = "v1.1.3" before the command.
 # Progress is written to the host. The pipeline output is only the JSON.
 $ErrorActionPreference = "Stop"
 
-$Repo = if ($env:KOVAX_REPO) { $env:KOVAX_REPO } else { "MrKamura/kovax-mcp" }
+$Repo = if ($env:KOVAX_REPO) { $env:KOVAX_REPO } else { "MrKamura/kovax-browser-mcp" }
 $InstallDir = if ($env:KOVAX_INSTALL_DIR) { $env:KOVAX_INSTALL_DIR } else { Join-Path $HOME ".local\kovax-mcp" }
 $Version = if ($env:KOVAX_VERSION) { $env:KOVAX_VERSION } else { "latest" }
 

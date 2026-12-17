@@ -6,7 +6,7 @@ set -euo pipefail
 
 TAG="${1:?tag required, e.g. v1.1.3}"
 PLATFORM="${2:-}"
-REPO="${REPO:-MrKamura/kovax-mcp}"
+REPO="${REPO:-MrKamura/kovax-browser-mcp}"
 INSTALL_DIR="${INSTALL_DIR:-$HOME/.local/kovax-mcp}"
 
 if [[ -z "$PLATFORM" ]]; then

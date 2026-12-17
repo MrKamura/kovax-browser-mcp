@@ -1,7 +1,8 @@
 {
-  "name": "kovax-sdk",
-  "version": "0.1.0",
-  "description": "TypeScript SDK for Kovax MCP (Servo single-agent browser runtime)",
+  "name": "kovax-browser-sdk",
+  "version": "0.1.1",
+  "description": "TypeScript client for Kovax, a local Servo browser that scripts and agents drive over MCP.",
+  "homepage": "https://mrkamura.github.io/kovax-browser-mcp",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
@@ -12,17 +13,23 @@
     "prepublishOnly": "npm run build"
   },
   "keywords": [
+    "kovax",
     "mcp",
     "browser",
+    "servo",
     "automation",
     "ai",
     "agent"
   ],
   "author": "Kovax",
   "license": "MIT",
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/MrKamura/kovax-mcp.git",
+    "url": "git+https://github.com/MrKamura/kovax-browser-mcp.git",
     "directory": "sdk/typescript"
   },
   "dependencies": {

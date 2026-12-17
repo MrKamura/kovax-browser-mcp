@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Download the latest Kovax release and print MCP client JSON on stdout.
 #
-#   curl -fsSL https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.sh | bash
-#   curl -fsSL https://raw.githubusercontent.com/MrKamura/kovax-mcp/master/scripts/install.sh | bash -s -- v1.1.3
+#   curl -fsSL https://raw.githubusercontent.com/MrKamura/kovax-browser-mcp/master/scripts/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/MrKamura/kovax-browser-mcp/master/scripts/install.sh | bash -s -- v1.1.3
 #
 # Progress goes to stderr. Stdout is only the JSON.
 # Linux x86_64, macOS Apple silicon, and Windows (Git Bash) are the published builds.
 set -euo pipefail
 
-REPO="${KOVAX_REPO:-MrKamura/kovax-mcp}"
+REPO="${KOVAX_REPO:-MrKamura/kovax-browser-mcp}"
 INSTALL_DIR="${KOVAX_INSTALL_DIR:-${HOME}/.local/kovax-mcp}"
 VERSION="${1:-${KOVAX_VERSION:-latest}}"
 
