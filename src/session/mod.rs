@@ -61,6 +61,10 @@ impl BrowserRuntime {
         self.backend.health().await
     }
 
+    pub fn backend_running(&self) -> bool {
+        self.backend.running()
+    }
+
     pub async fn require_active_tab(&self) -> Result<(Arc<dyn BrowserBackend>, String)> {
         let mut active = self.active_tab.lock().await;
         if let Some(tab_id) = active.clone() {

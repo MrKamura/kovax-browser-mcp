@@ -955,7 +955,7 @@ impl KovaxServer {
     }
 
     #[tool(
-        description = "Show backend kind and policy defaults",
+        description = "Show backend kind, whether its thread is alive, and policy defaults",
         annotations(
             read_only_hint = true,
             destructive_hint = false,
@@ -966,11 +966,12 @@ impl KovaxServer {
     async fn status(&self) -> Result<CallToolResult, McpError> {
         let cfg = self.runtime.policy().config();
         let backend_kind = format!("{:?}", self.runtime.backend().kind()).to_lowercase();
-
-        json_ok(&serde_json::json!({
+        let ready = self.runtime.backend_running();
+        let mut body = serde_json::json!({
             "name": "kovax-mcp",
             "version": env!("CARGO_PKG_VERSION"),
             "backend": backend_kind,
+            "ready": ready,
             "model": "single-agent",
             "policy": {
                 "block_private_networks": cfg.block_private_networks,
@@ -980,7 +981,11 @@ impl KovaxServer {
                 "max_tabs_per_session": cfg.max_tabs_per_session,
                 "allow_hosts": cfg.allow_hosts,
             }
-        }))
+        });
+        if !ready {
+            body["error"] = serde_json::json!("Servo thread stopped");
+        }
+        json_ok(&body)
     }
 }
 
