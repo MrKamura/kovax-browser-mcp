@@ -299,6 +299,10 @@ Servo is the only backend.
 
 The server is listed on [Glama](https://glama.ai/mcp/servers/MrKamura/kovax-mcp). You can browse its tools and quality score there. Install the current GitHub Release rather than an Actions artifact.
 
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). Open pull requests against `dev`. Starter tasks are labeled [good first issue](https://github.com/MrKamura/kovax-browser-mcp/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+
 ## License
 
 MIT
