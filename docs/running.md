@@ -74,6 +74,13 @@ pwsh scripts/download-ci-build.ps1
 
 [`build-from-source.md`](build-from-source.md). The binary is `target/release/kovax-mcp`. Point the MCP client at that path instead of `~/.local/kovax-mcp/kovax-mcp`.
 
+## Cursor and Claude Desktop
+
+Both clients read `mcpServers`. Copy an example, replace `YOU` with your user name, paste it into `.cursor/mcp.json` or the client's MCP settings, then restart the client.
+
+- Linux and macOS: [`examples/mcp.json`](../examples/mcp.json) (on macOS, use `/Users/YOU` instead of `/home/YOU`)
+- Windows: [`examples/mcp-windows.json`](../examples/mcp-windows.json)
+
 ## Zed
 
 Zed uses `context_servers`, not `mcpServers`. The examples show that shape. Set `command` to the path the installer printed (`~/.local/kovax-mcp/kovax-mcp`, or `kovax-mcp.exe` on Windows).
