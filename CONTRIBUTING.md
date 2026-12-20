@@ -6,9 +6,9 @@ Kovax is a local MCP browser: one Rust binary with Servo inside, one cookie jar 
 
 ## Where changes land
 
-Open pull requests against **`dev`**. `master` is the release branch. It only moves by rebase from `dev`.
+Open pull requests against **`dev`**. That is the only branch contributors merge into.
 
-Do not open a pull request into `master`.
+`master` is the release branch. Only the maintainer moves it, and only by rebase from `dev`. Do not open a pull request into `master`. A pull request into `master` from any other branch fails the `from-dev` check.
 
 ## Pick a task
 
@@ -57,7 +57,7 @@ For SDK or docs changes, say in the PR how you checked the result. A README edit
 
 ## Pull request notes
 
-- Target `dev`.
+- Target `dev`. Do not target `master`.
 - Keep the change to one issue when you can.
 - Describe what changed and how you verified it.
 - Do not commit secrets, tokens, or local MCP configs with real paths you care about.
