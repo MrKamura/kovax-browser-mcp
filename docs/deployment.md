@@ -99,4 +99,4 @@ Removed: `KOVAX_BACKEND=stub` / `cdp` / `firefox`, `KOVAX_CDP_URL`, `KOVAX_PROXY
 KOVAX_CONFIG=/path/to/my-config.toml kovax-mcp
 ```
 
-See [`config/default.toml`](../config/default.toml) and [`examples/local-dev.toml`](../examples/local-dev.toml).
+See [`configuration.md`](configuration.md), [`config/default.toml`](../config/default.toml), and [`examples/local-dev.toml`](../examples/local-dev.toml).

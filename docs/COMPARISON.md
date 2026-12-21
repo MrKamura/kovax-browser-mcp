@@ -117,9 +117,22 @@ Performance comparisons require measured benchmarks under identical conditions a
 
 **Playwright MCP:** Need testing (not agent browsing), already using Playwright, or need multi-context isolation.
 
+## Measured against Playwright Chromium
+
+Windows, 17 Dec 2026, Servo 0.9.0 (release 1.1.2). Five repeats of one URL, process already running. Figures are medians, including character counts. Kovax observation is `snapshot`. Playwright 1.66 observation is `page.aria_snapshot(mode="ai")`. Model time is not included. Each cell is Kovax / Playwright. Pages: `https://example.com/`, `https://news.ycombinator.com/`, `https://www.rust-lang.org/`, `https://en.wikipedia.org/wiki/Rust_(programming_language)`.
+
+| Page | Open | Observe | Characters | RSS |
+|------|------|---------|------------|-----|
+| example.com | 29 ms / 15 ms | 25 ms / 25 ms | 118 / 1,189 | 114 / 197 MB |
+| news.ycombinator.com | 243 ms / 274 ms | 18 ms / 84 ms | 6,406 / 44,027 | 135 / 234 MB |
+| rust-lang.org | 125 ms / 19 ms | 38 ms / 52 ms | 1,518 / 11,490 | 165 / 227 MB |
+| Wikipedia: Rust | 215 ms / 282 ms | 291 ms / 648 ms | 65,336 / 524,016 | 349 / 409 MB |
+
+The Kovax tree was shorter on every page: 10× on example.com, 6.9× on Hacker News, 7.6× on rust-lang.org, and 8.0× on the Wikipedia article. Chromium opened example.com and rust-lang.org faster. Kovax opened Hacker News and the article faster. RSS was lower for Kovax on every page. On the Wikipedia article both processes were still growing at the fifth run, so that RSS median is not a plateau. Reproduce with `python benchmarks/servo_vs_chrome.py`.
+
 ## Benchmarks
 
-Token benchmark: [`benchmarks/README.md`](../benchmarks/README.md).
+Token benchmark: [`benchmarks/README.md`](../benchmarks/README.md). That page also has the synthetic observation-size table. The token table is a separate synthetic page, not the Playwright run above.
 
 Token efficiency is reproducible via `python benchmarks/token_benchmark.py`.
 

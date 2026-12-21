@@ -36,10 +36,16 @@ Kovax is an agent-native browser runtime: cheap observations, hard policy defaul
 | `select_option` / `press_key` | Form and keyboard actions |
 | `scroll` | Scroll the page (up/down/left/right/top/bottom) |
 | `tabs` / `tab_focus` / `new_tab` / `close_tab` | Tabs in this process |
-| `extract` / `extract_list` | Page extractors |
+| `extract` / `extract_list` | Page extractors. Details: [`extractors.md`](extractors.md) |
 | `status` | Backend + policy summary |
 
 There are **no** `session_new` / `session_list` / `session_close` tools.
+
+Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
+
+`press_key` dispatches synthetic events: JS handlers fire, but native form submission does not. For a search box, `fill` the query then `press_key` Enter works when the site listens for keydown.
+
+Policy defaults and optional controls: [`configuration.md`](configuration.md).
 
 ## Transports
 
