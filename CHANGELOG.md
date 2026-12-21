@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The GitHub repository is `MrKamura/kovax-browser-mcp`. The binary name stays `kovax-mcp`.
+- README is the install page. Tools, configuration, extractors, and the Playwright measurements now live in `docs/`.
 
 ## [1.1.3] - 2026-12-17
 
