@@ -1,8 +1,12 @@
-# Kovax Python SDK
+# kovax-browser-sdk
 
-Python client for the Kovax MCP browser runtime (Servo, single-agent).
+Python client for [Kovax](https://github.com/MrKamura/kovax-browser-mcp), a local browser for scripts and agents.
 
-## Install
+Kovax embeds Servo. It does not launch Chrome and it does not call a cloud browser. One process keeps one cookie jar. This package starts the `kovax-mcp` binary and talks to it over [MCP](https://modelcontextprotocol.io) on stdin/stdout.
+
+The binary is a separate download. `pip install kovax-browser-sdk` does not install the browser.
+
+## Install the client
 
 ```bash
 pip install kovax-browser-sdk
@@ -14,7 +18,27 @@ From a checkout of this repo:
 pip install -e sdk/python/
 ```
 
-## Usage
+Python 3.10 or newer.
+
+## Install the browser
+
+Linux x86_64 and macOS Apple silicon:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MrKamura/kovax-browser-mcp/master/scripts/install.sh | bash
+```
+
+Windows x86_64, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/MrKamura/kovax-browser-mcp/master/scripts/install.ps1 | iex
+```
+
+The binary lands on `PATH` as `kovax-mcp` (`kovax-mcp.exe` on Windows, with `libEGL.dll` and `libGLESv2.dll` beside it). Pass `binary_path` if it lives somewhere else.
+
+Linux on ARM, Intel Macs, and Windows on ARM have no published build.
+
+## Use it
 
 ```python
 import asyncio
@@ -34,11 +58,34 @@ async def main():
 asyncio.run(main())
 ```
 
-## Requirements
+`snapshot()` returns an accessibility tree. Element refs in that tree (`e3`, `e5`) are what `click` and `fill` accept. Rendering is offscreen: there is no window.
 
-- Python 3.10+
-- `kovax-mcp` binary in PATH (or specify `binary_path`)
-- `kovax-mcp` Servo binary (`backend="servo"` only) — Linux quality gate; Windows/macOS from CI Artifacts
-- Optional: pass `KOVAX_CONFIG` via the client process env for local-dev policy
+```python
+KovaxClient(
+    binary_path="/absolute/path/to/kovax-mcp",
+    backend="servo",
+    env={"KOVAX_CONFIG": "/absolute/path/to/kovax.toml"},
+)
+```
 
-There are no multi-session APIs (`session_new` / `session_list` / `session_close`).
+`backend` only accepts `"servo"`. `env` adds variables for the browser process. Use `KOVAX_CONFIG` when a page is plain `http://` on localhost: that is blocked unless the config allows it.
+
+## What you can call
+
+| Method | What it does |
+| --- | --- |
+| `start()` / `stop()` | Start and stop the browser process (or use `async with`) |
+| `goto(url)` | Open a URL after the policy check |
+| `snapshot(format="a11y")` | Accessibility tree with element refs |
+| `markdown()` | Shorter text of the current page |
+| `click(ref_id)` / `fill(ref_id, text)` | Act on a ref from the last snapshot |
+| `tabs()` / `tab_focus(tab_id)` | Tabs in this process |
+| `status()` | Backend and the policy that is in effect |
+
+There is no multi-session API (`session_new` / `session_list` / `session_close`). A second `KovaxClient` is a second process and a separate cookie jar.
+
+## Links
+
+- Landing page: https://mrkamura.github.io/kovax-browser-mcp
+- Browser and MCP server: https://github.com/MrKamura/kovax-browser-mcp
+- License: MIT
