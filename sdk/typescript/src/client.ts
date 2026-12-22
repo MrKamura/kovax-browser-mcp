@@ -183,6 +183,95 @@ export class KovaxClient {
   }
 
   /**
+   * Go back in the active tab's history. Returns the landed url and title.
+   */
+  async back(): Promise<NavigateResult> {
+    const result = await this.callTool("back", {});
+    return JSON.parse(this.text(result));
+  }
+
+  /**
+   * Go forward in the active tab's history. Returns the landed url and title.
+   */
+  async forward(): Promise<NavigateResult> {
+    const result = await this.callTool("forward", {});
+    return JSON.parse(this.text(result));
+  }
+
+  /**
+   * Reload the active tab's current page. Returns the reloaded url and title.
+   */
+  async reload(): Promise<NavigateResult> {
+    const result = await this.callTool("reload", {});
+    return JSON.parse(this.text(result));
+  }
+
+  /**
+   * Scroll the active page. Omit amount to scroll by one viewport.
+   */
+  async scroll(
+    direction: "up" | "down" | "left" | "right" | "top" | "bottom",
+    amount?: number,
+  ): Promise<string> {
+    const args: Record<string, unknown> = { direction };
+    if (amount !== undefined) {
+      args.amount = amount;
+    }
+    const result = await this.callTool("scroll", args);
+    return this.text(result);
+  }
+
+  /**
+   * Hover over an element by ref from the last snapshot.
+   */
+  async hover(refId: string): Promise<string> {
+    const result = await this.callTool("hover", { ref_id: refId });
+    return this.text(result);
+  }
+
+  /**
+   * Select an option in a select element by ref. Value matches the option's
+   * value attribute or visible text.
+   */
+  async selectOption(refId: string, value: string): Promise<string> {
+    const result = await this.callTool("select_option", { ref_id: refId, value });
+    return this.text(result);
+  }
+
+  /**
+   * Press a key (Enter, Tab, Escape, ArrowDown, etc.) on the focused element
+   * or a given ref.
+   */
+  async pressKey(key: string, refId?: string): Promise<string> {
+    const args: Record<string, unknown> = { key };
+    if (refId !== undefined) {
+      args.ref_id = refId;
+    }
+    const result = await this.callTool("press_key", args);
+    return this.text(result);
+  }
+
+  /**
+   * Open a new tab, optionally at a policy-checked URL. The new tab becomes active.
+   */
+  async newTab(url?: string): Promise<TabInfo> {
+    const args: Record<string, unknown> = {};
+    if (url !== undefined) {
+      args.url = url;
+    }
+    const result = await this.callTool("new_tab", args);
+    return JSON.parse(this.text(result));
+  }
+
+  /**
+   * Close a tab by id from tabs().
+   */
+  async closeTab(tabId: string): Promise<string> {
+    const result = await this.callTool("close_tab", { tab_id: tabId });
+    return this.text(result);
+  }
+
+  /**
    * Get server status.
    */
   async status(): Promise<Record<string, unknown>> {

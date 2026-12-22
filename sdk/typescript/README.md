@@ -75,7 +75,13 @@ new KovaxClient({
 | `snapshot()` | Accessibility tree with element refs |
 | `markdown()` | Shorter text of the current page |
 | `click(ref)` / `fill(ref, text)` | Act on a ref from the last snapshot |
+| `back()` / `forward()` / `reload()` | Move through the active tab's history or reload it |
+| `scroll(direction, amount?)` | Scroll the active page (`up`, `down`, `left`, `right`, `top`, `bottom`; `amount` in pixels) |
+| `hover(refId)` | Hover over a ref from the last snapshot |
+| `selectOption(refId, value)` | Pick an option in a select element by ref |
+| `pressKey(key, refId?)` | Press a key on the focused element or a given ref |
 | `tabs()` / `tabFocus(id)` | Tabs in this process |
+| `newTab(url?)` / `closeTab(tabId)` | Open or close a tab in this process |
 | `screenshot()` | PNG of the current page |
 | `status()` | Backend and the policy that is in effect |
 
