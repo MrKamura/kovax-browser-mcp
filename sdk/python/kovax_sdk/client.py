@@ -1,6 +1,7 @@
 """Kovax MCP Python SDK — spawn kovax-mcp and call its tools (Servo, single-agent)."""
 
 import asyncio
+import base64
 import json
 import subprocess
 from typing import Any, Optional
@@ -115,8 +116,8 @@ class KovaxClient:
             "method": "notifications/initialized",
         })
 
-    async def _call_tool(self, name: str, arguments: dict) -> Any:
-        """Call an MCP tool and return the result."""
+    async def _call_tool_raw(self, name: str, arguments: dict) -> dict:
+        """Call an MCP tool and return the raw result dictionary."""
         self._request_id += 1
         response = await self._send({
             "jsonrpc": "2.0",
@@ -124,12 +125,16 @@ class KovaxClient:
             "method": "tools/call",
             "params": {"name": name, "arguments": arguments},
         })
+        result = response.get("result")
+        return result if isinstance(result, dict) else {}
 
-        result = response.get("result", {})
-        content = result.get("content", [])
+    async def _call_tool(self, name: str, arguments: dict) -> Any:
+        """Call an MCP tool and return the result."""
+        result = await self._call_tool_raw(name, arguments)
+        content = result.get("content") or []
 
         for block in content:
-            if block.get("type") == "text":
+            if isinstance(block, dict) and block.get("type") == "text":
                 text = block.get("text", "")
                 try:
                     return json.loads(text)
@@ -157,6 +162,33 @@ class KovaxClient:
 
     async def tab_focus(self, tab_id: str) -> dict:
         return await self._call_tool("tab_focus", {"tab_id": tab_id})
+
+    async def screenshot(self) -> bytes:
+        """Capture a screenshot of the active tab and return PNG bytes."""
+        result = await self._call_tool_raw("screenshot", {})
+        content = result.get("content") or []
+
+        for block in content:
+            if isinstance(block, dict) and block.get("type") == "image":
+                data = block.get("data")
+                if isinstance(data, str) and data.strip():
+                    try:
+                        return base64.b64decode("".join(data.split()), validate=True)
+                    except (ValueError, TypeError) as exc:
+                        raise RuntimeError(
+                            f"Invalid base64 image data in screenshot response: {exc}"
+                        ) from exc
+
+        error_texts = [
+            block.get("text", "")
+            for block in content
+            if isinstance(block, dict) and block.get("type") == "text" and block.get("text")
+        ]
+        if error_texts:
+            raise RuntimeError(
+                f"No image block in screenshot response: {error_texts[0]}"
+            )
+        raise RuntimeError("No image block in screenshot response")
 
     async def status(self) -> dict:
         return await self._call_tool("status", {})

@@ -55,6 +55,9 @@ async def main():
         md = await kovax.markdown()
         print(md)
 
+        png = await kovax.screenshot()
+        print(f"Captured {len(png)} PNG bytes")
+
 asyncio.run(main())
 ```
 
