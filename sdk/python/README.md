@@ -61,7 +61,7 @@ async def main():
 asyncio.run(main())
 ```
 
-`snapshot()` returns an accessibility tree. Element refs in that tree (`e3`, `e5`) are what `click` and `fill` accept. Rendering is offscreen: there is no window.
+`snapshot()` returns an accessibility tree. Element refs in that tree (`e3`, `e5`) are what `click` and `fill` accept. `screenshot()` returns PNG bytes when you need pixels. Rendering is offscreen: there is no window.
 
 ```python
 KovaxClient(
@@ -83,6 +83,7 @@ KovaxClient(
 | `markdown()` | Shorter text of the current page |
 | `click(ref_id)` / `fill(ref_id, text)` | Act on a ref from the last snapshot |
 | `tabs()` / `tab_focus(tab_id)` | Tabs in this process |
+| `screenshot()` | PNG of the current page |
 | `status()` | Backend and the policy that is in effect |
 
 There is no multi-session API (`session_new` / `session_list` / `session_close`). A second `KovaxClient` is a second process and a separate cookie jar.

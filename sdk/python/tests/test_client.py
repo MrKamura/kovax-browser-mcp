@@ -4,12 +4,14 @@ import base64
 import json
 import os
 import stat
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
 from kovax_sdk import KovaxClient
+from kovax_sdk import client as kovax_client
 
 # Minimal 1x1 PNG header + bytes for testing PNG magic and exact round-trip.
 PNG_BYTES = (
@@ -119,9 +121,23 @@ while True:
 
 
 @pytest.mark.asyncio
-async def test_screenshot_and_text_tools_over_stdio(tmp_path: Path) -> None:
+async def test_screenshot_and_text_tools_over_stdio(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     server = _make_mock_server(tmp_path)
-    async with KovaxClient(binary_path=str(server)) as kovax:
+    binary = str(server)
+    if os.name == "nt":
+        # Windows cannot exec a .py file through Popen([path]).
+        real_popen = subprocess.Popen
+
+        def popen_python(args, *rest, **kwargs):
+            if isinstance(args, (list, tuple)) and args and os.path.abspath(str(args[0])) == os.path.abspath(binary):
+                args = [sys.executable, binary, *list(args)[1:]]
+            return real_popen(args, *rest, **kwargs)
+
+        monkeypatch.setattr(kovax_client.subprocess, "Popen", popen_python)
+
+    async with KovaxClient(binary_path=binary) as kovax:
         nav = await kovax.goto("https://example.com")
         assert nav["url"] == "https://example.com"
         assert nav["status"] == 200
