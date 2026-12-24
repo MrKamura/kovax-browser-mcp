@@ -1584,11 +1584,12 @@ fn eval_js_with_budget(
         }
         wake.wait_and_take(Duration::from_millis(20));
     }
-    match slot.borrow_mut().take() {
+    let out = match slot.borrow_mut().take() {
         Some(Ok(v)) => Ok(v),
         Some(Err(e)) => Err(KovaxError::Backend(format!("JS eval failed: {e}"))),
         None => Err(KovaxError::Backend("JS eval timeout".into())),
-    }
+    };
+    out
 }
 
 fn capture_screenshot(
@@ -1639,12 +1640,13 @@ fn capture_via_take_screenshot(servo: &Servo, wake: &WakeFlag, tab: &TabState) -
     if let Some(err) = tab.delegate.crash_error() {
         return Err(err);
     }
-    match slot.borrow_mut().take() {
+    let out = match slot.borrow_mut().take() {
         Some(Ok(bytes)) if !bytes.is_empty() => Ok(bytes),
         Some(Ok(_)) => Err(KovaxError::Backend("empty screenshot".into())),
         Some(Err(e)) => Err(KovaxError::Backend(e)),
         None => Err(KovaxError::Backend("screenshot timeout".into())),
-    }
+    };
+    out
 }
 
 fn encode_png(img: &RgbaImage) -> Result<Vec<u8>> {
