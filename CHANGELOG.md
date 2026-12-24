@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `goto` no longer reports Servo's `Error loading page` document as a successful load with `status: 200`. A timed-out navigation is an error. `policy.navigation_timeout_ms` is applied.
+- When the page exposes `PerformanceNavigationTiming.responseStatus`, `goto` returns that HTTP status.
+- `snapshot` keeps interactive nodes before the first layout, when every bounding rect is still zero. `markdown` falls back to `textContent` when `innerText` is empty. Both wait briefly for layout after load.
+- `screenshot` reads the offscreen framebuffer first and returns an error on failure instead of waiting on Servo's full-document capture. A crashed webview is reported to the caller.
+- Snapshot and extract retry `SecurityError` from `evaluate_javascript`. `extract` no longer depends on a successful snapshot.
+- `forward` with no forward history now returns a navigation timeout instead of a successful load.
+
 ### Added
 
 - Python SDK wrappers for the 1.1.3 tools: `back`, `forward`, `reload`, `scroll`, `hover`, `select_option`, `press_key`, `new_tab`, `close_tab`.

@@ -921,15 +921,19 @@ impl KovaxServer {
             Err(err) => return Ok(tool_err(err)),
         };
 
-        let snap = match backend.snapshot(&tab_id).await {
-            Ok(s) => s,
+        let page_url = match backend.list_tabs().await {
+            Ok(tabs) => tabs
+                .into_iter()
+                .find(|tab| tab.id == tab_id)
+                .map(|tab| tab.url)
+                .unwrap_or_default(),
             Err(err) => return Ok(tool_err(err)),
         };
 
-        if !self.extractors.url_matches(&params.extractor, &snap.url) {
+        if !self.extractors.url_matches(&params.extractor, &page_url) {
             return Ok(tool_err(KovaxError::InvalidArgument(format!(
                 "extractor '{}' does not match URL: {}",
-                params.extractor, snap.url
+                params.extractor, page_url
             ))));
         }
 
@@ -948,7 +952,7 @@ impl KovaxServer {
 
         let result = ExtractResult {
             extractor: params.extractor.clone(),
-            url: snap.url.clone(),
+            url: page_url,
             data,
         };
 

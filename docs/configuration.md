@@ -22,6 +22,7 @@ Known limits:
 - DNS rebinding is not prevented.
 - Redirects are checked after load. Scripts, images, and XHR are not gated.
 - Content blocking applies to the `goto` URL only, not to subresources.
+- Servo does not expose the navigation HTTP status through its WebView API. `goto` returns `PerformanceNavigationTiming.responseStatus` when the page provides it. Otherwise a completed load is reported as `200`. A Servo error document or a navigation timeout is returned as an error.
 
 Local HTTP pages such as Vite need a config that allows `http://` and loopback. Copy [`examples/local-dev.toml`](../examples/local-dev.toml) and set `KOVAX_CONFIG` to that path.
 
