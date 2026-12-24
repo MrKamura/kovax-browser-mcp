@@ -84,12 +84,6 @@ jobs:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
           set -euo pipefail
-          token="$(
-            curl -fsS -H 'Content-Type: application/json' \
-              -d "{\"username\":\"${DOCKERHUB_USERNAME}\",\"password\":\"${DOCKERHUB_TOKEN}\"}" \
-              https://hub.docker.com/v2/users/login/ \
-            | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])'
-          )"
           python3 - <<'PY'
           import json
           from pathlib import Path
@@ -99,7 +93,34 @@ jobs:
           }
           Path("/tmp/dockerhub-desc.json").write_text(json.dumps(payload), encoding="utf-8")
           PY
-          curl -fsS -X PATCH "https://hub.docker.com/v2/repositories/${IMAGE}/" \
-            -H "Authorization: JWT ${token}" \
-            -H "Content-Type: application/json" \
-            --data-binary @/tmp/dockerhub-desc.json
+
+          login_status="$(
+            curl -sS -o /tmp/dockerhub-login.json -w '%{http_code}' \
+              -H 'Content-Type: application/json' \
+              -d "{\"username\":\"${DOCKERHUB_USERNAME}\",\"password\":\"${DOCKERHUB_TOKEN}\"}" \
+              https://hub.docker.com/v2/users/login/
+          )"
+          echo "Docker Hub login status: ${login_status}"
+
+          patch_repo() {
+            curl -sS -o /tmp/dockerhub-patch.json -w '%{http_code}' \
+              -X PATCH "https://hub.docker.com/v2/repositories/${IMAGE}/" \
+              -H "Authorization: $1" \
+              -H "Content-Type: application/json" \
+              --data-binary @/tmp/dockerhub-desc.json
+          }
+
+          patch_status=""
+          if [ "${login_status}" = "200" ]; then
+            jwt="$(python3 -c 'import json; print(json.load(open("/tmp/dockerhub-login.json"))["token"])')"
+            patch_status="$(patch_repo "JWT ${jwt}")"
+            echo "Docker Hub PATCH with JWT status: ${patch_status}"
+          fi
+          if [ "${patch_status}" != "200" ]; then
+            patch_status="$(patch_repo "Bearer ${DOCKERHUB_TOKEN}")"
+            echo "Docker Hub PATCH with Bearer status: ${patch_status}"
+          fi
+          if [ "${patch_status}" != "200" ]; then
+            python3 -c 'print(open("/tmp/dockerhub-patch.json", encoding="utf-8").read()[:500])'
+            exit 1
+          fi
