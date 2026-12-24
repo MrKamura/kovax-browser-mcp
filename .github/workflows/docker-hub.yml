@@ -102,6 +102,14 @@ jobs:
           )"
           echo "Docker Hub login status: ${login_status}"
 
+          auth_status="$(
+            curl -sS -o /tmp/dockerhub-auth.json -w '%{http_code}' \
+              -H 'Content-Type: application/json' \
+              -d "{\"identifier\":\"${DOCKERHUB_USERNAME}\",\"secret\":\"${DOCKERHUB_TOKEN}\"}" \
+              https://hub.docker.com/v2/auth/token
+          )"
+          echo "Docker Hub auth token status: ${auth_status}"
+
           patch_repo() {
             curl -sS -o /tmp/dockerhub-patch.json -w '%{http_code}' \
               -X PATCH "https://hub.docker.com/v2/repositories/${IMAGE}/" \
@@ -115,12 +123,19 @@ jobs:
             jwt="$(python3 -c 'import json; print(json.load(open("/tmp/dockerhub-login.json"))["token"])')"
             patch_status="$(patch_repo "JWT ${jwt}")"
             echo "Docker Hub PATCH with JWT status: ${patch_status}"
+            if [ "${patch_status}" != "200" ]; then
+              python3 -c 'print(open("/tmp/dockerhub-patch.json", encoding="utf-8").read()[:500])'
+            fi
           fi
-          if [ "${patch_status}" != "200" ]; then
-            patch_status="$(patch_repo "Bearer ${DOCKERHUB_TOKEN}")"
-            echo "Docker Hub PATCH with Bearer status: ${patch_status}"
+          if [ "${patch_status}" != "200" ] && [ "${auth_status}" = "200" ]; then
+            access="$(python3 -c 'import json; d=json.load(open("/tmp/dockerhub-auth.json")); print(d.get("access_token") or d.get("token") or "")')"
+            if [ -n "${access}" ]; then
+              patch_status="$(patch_repo "Bearer ${access}")"
+              echo "Docker Hub PATCH with access token status: ${patch_status}"
+            fi
           fi
           if [ "${patch_status}" != "200" ]; then
             python3 -c 'print(open("/tmp/dockerhub-patch.json", encoding="utf-8").read()[:500])'
-            exit 1
+            echo "Docker Hub description was not updated. The image push already succeeded."
+            exit 0
           fi
