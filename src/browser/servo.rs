@@ -11,8 +11,9 @@ use crate::policy::PolicyGuard;
 use async_trait::async_trait;
 use dpi::PhysicalSize;
 use servo::{
-    EventLoopWaker, JSValue, LoadStatus, NavigationRequest, RenderingContext, Servo, ServoBuilder,
-    SoftwareRenderingContext, WebView, WebViewBuilder, WebViewDelegate,
+    DeviceIntPoint, DeviceIntRect, EventLoopWaker, JSValue, LoadStatus, NavigationRequest,
+    RenderingContext, RgbaImage, Servo, ServoBuilder, SoftwareRenderingContext, WebView,
+    WebViewBuilder, WebViewDelegate,
 };
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -27,6 +28,33 @@ use url::Url;
 use uuid::Uuid;
 
 const LOOP_BUDGET: Duration = Duration::from_secs(60);
+const SETTLE_BUDGET: Duration = Duration::from_secs(2);
+const SCREENSHOT_BUDGET: Duration = Duration::from_secs(15);
+const DEFAULT_NAV_TIMEOUT_MS: u64 = 30_000;
+
+/// Shared by snapshot and every ref action so `eN` keeps pointing at the same node.
+/// Zero-size nodes are dropped only after the document has a layout box. Before
+/// the first layout every `getBoundingClientRect` is 0, and the old filter
+/// returned an empty tree.
+const INTERACTIVE_JS: &str = r#"
+function kovaxInteractive() {
+    const selectors = 'a, button, input, textarea, select, [role], [onclick], [tabindex]';
+    const body = document.body;
+    const root = document.documentElement;
+    const laidOut = !!((body && body.getBoundingClientRect().height > 0) || (root && root.clientHeight > 0));
+    const out = [];
+    for (const el of document.querySelectorAll(selectors)) {
+        if (el.hidden) continue;
+        let style = null;
+        try { style = getComputedStyle(el); } catch (err) {}
+        if (style && (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse')) continue;
+        const rect = el.getBoundingClientRect();
+        if (laidOut && (rect.width === 0 || rect.height === 0)) continue;
+        out.push(el);
+    }
+    return out;
+}
+"#;
 
 type ScreenshotSlot = Rc<RefCell<Option<std::result::Result<Vec<u8>, String>>>>;
 type JsEvalSlot = Rc<RefCell<Option<std::result::Result<JSValue, String>>>>;
@@ -90,6 +118,7 @@ struct TabDelegate {
     load_status: Cell<LoadStatus>,
     url: RefCell<String>,
     title: RefCell<String>,
+    crashed: RefCell<Option<String>>,
 }
 
 impl TabDelegate {
@@ -98,7 +127,19 @@ impl TabDelegate {
             load_status: Cell::new(LoadStatus::Complete),
             url: RefCell::new("about:blank".into()),
             title: RefCell::new(String::new()),
+            crashed: RefCell::new(None),
         }
+    }
+
+    fn clear_crash(&self) {
+        *self.crashed.borrow_mut() = None;
+    }
+
+    fn crash_error(&self) -> Option<KovaxError> {
+        self.crashed
+            .borrow()
+            .as_ref()
+            .map(|reason| KovaxError::Backend(format!("webview crashed: {reason}")))
     }
 }
 
@@ -115,6 +156,10 @@ impl WebViewDelegate for TabDelegate {
         *self.title.borrow_mut() = title.unwrap_or_default();
     }
 
+    fn notify_crashed(&self, _webview: WebView, reason: String, _backtrace: Option<String>) {
+        *self.crashed.borrow_mut() = Some(reason);
+    }
+
     fn notify_new_frame_ready(&self, webview: WebView) {
         webview.paint();
     }
@@ -129,6 +174,7 @@ enum Cmd {
     Navigate {
         tab_id: String,
         url: String,
+        timeout_ms: u64,
         resp: oneshot::Sender<Result<NavigateResult>>,
     },
     Snapshot {
@@ -152,14 +198,17 @@ enum Cmd {
     },
     Back {
         tab_id: String,
+        timeout_ms: u64,
         resp: oneshot::Sender<Result<NavigateResult>>,
     },
     Forward {
         tab_id: String,
+        timeout_ms: u64,
         resp: oneshot::Sender<Result<NavigateResult>>,
     },
     Reload {
         tab_id: String,
+        timeout_ms: u64,
         resp: oneshot::Sender<Result<NavigateResult>>,
     },
     Scroll {
@@ -187,6 +236,7 @@ enum Cmd {
     },
     CreateTab {
         url: Option<String>,
+        timeout_ms: u64,
         resp: oneshot::Sender<Result<TabInfo>>,
     },
     CloseTab {
@@ -276,12 +326,22 @@ impl ServoBackend {
                 .send(|resp| Cmd::Navigate {
                     tab_id: tab_id.into(),
                     url: "about:blank".into(),
+                    timeout_ms: self.nav_timeout_ms(),
                     resp,
                 })
                 .await;
             return Err(err);
         }
         Ok(result)
+    }
+
+    fn nav_timeout_ms(&self) -> u64 {
+        let ms = self.policy.config().navigation_timeout_ms;
+        if ms == 0 {
+            DEFAULT_NAV_TIMEOUT_MS
+        } else {
+            ms
+        }
     }
 }
 
@@ -496,7 +556,11 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
         Cmd::Health { resp } => {
             let _ = resp.send(Ok(()));
         }
-        Cmd::CreateTab { url, resp } => {
+        Cmd::CreateTab {
+            url,
+            timeout_ms,
+            resp,
+        } => {
             let id = Uuid::new_v4().to_string();
             let del = Rc::new(TabDelegate::new());
             let initial = url.unwrap_or_else(|| "about:blank".into());
@@ -508,7 +572,7 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
                 .build();
             del.load_status.set(LoadStatus::Started);
             *del.url.borrow_mut() = initial.clone();
-            wait_load(servo, wake, &del);
+            let loaded = finish_navigation(servo, wake, &wv, &del, nav_timeout(timeout_ms));
             let title = del.title.borrow().clone();
             let info = TabInfo {
                 id: id.clone(),
@@ -528,7 +592,18 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
             );
             order.push(id.clone());
             *active = Some(id);
-            let _ = resp.send(Ok(info));
+            match loaded {
+                Ok(_) => {
+                    let _ = resp.send(Ok(info));
+                }
+                Err(err) if initial == "about:blank" => {
+                    tracing::warn!("initial tab load: {err}");
+                    let _ = resp.send(Ok(info));
+                }
+                Err(err) => {
+                    let _ = resp.send(Err(err));
+                }
+            }
         }
         Cmd::CloseTab { tab_id, resp } => {
             if tabs.remove(&tab_id).is_none() {
@@ -567,7 +642,12 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
                 active: true,
             }));
         }
-        Cmd::Navigate { tab_id, url, resp } => {
+        Cmd::Navigate {
+            tab_id,
+            url,
+            timeout_ms,
+            resp,
+        } => {
             let Some(tab) = tabs.get_mut(&tab_id) else {
                 let _ = resp.send(Err(KovaxError::TabNotFound(tab_id)));
                 return;
@@ -579,46 +659,62 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
                     return;
                 }
             };
+            tab.delegate.clear_crash();
             tab.delegate.load_status.set(LoadStatus::Started);
             tab.webview.load(parsed);
-            wait_load(servo, wake, &tab.delegate);
-            tab.url = tab.delegate.url.borrow().clone();
-            tab.title = tab.delegate.title.borrow().clone();
-            let _ = resp.send(Ok(NavigateResult {
-                url: tab.url.clone(),
-                title: tab.title.clone(),
-                status: 200,
-            }));
+            match finish_navigation(
+                servo,
+                wake,
+                &tab.webview,
+                &tab.delegate,
+                nav_timeout(timeout_ms),
+            ) {
+                Ok(result) => {
+                    tab.url = result.url.clone();
+                    tab.title = result.title.clone();
+                    let _ = resp.send(Ok(result));
+                }
+                Err(err) => {
+                    tab.url = tab.delegate.url.borrow().clone();
+                    tab.title = tab.delegate.title.borrow().clone();
+                    let _ = resp.send(Err(err));
+                }
+            }
         }
         Cmd::Snapshot { tab_id, resp } => {
             let Some(tab) = tabs.get_mut(&tab_id) else {
                 let _ = resp.send(Err(KovaxError::TabNotFound(tab_id)));
                 return;
             };
-            let js = r#"
-                (() => {
+            if let Some(err) = tab.delegate.crash_error() {
+                let _ = resp.send(Err(err));
+                return;
+            }
+            settle_page(servo, wake, &tab.webview);
+            let js = format!(
+                r#"
+                (() => {{
+                    {interactive}
                     const elements = [];
-                    const selectors = 'a, button, input, textarea, select, [role], [onclick], [tabindex]';
-                    const els = document.querySelectorAll(selectors);
-                    for (const el of els) {
-                        const rect = el.getBoundingClientRect();
-                        if (rect.width === 0 || rect.height === 0) continue;
+                    for (const el of kovaxInteractive()) {{
                         const role = el.getAttribute('role') || el.tagName.toLowerCase();
                         const name = el.getAttribute('aria-label') ||
                                      el.getAttribute('placeholder') ||
                                      (el.textContent || '').trim().slice(0, 100) ||
                                      el.getAttribute('title') || '';
                         const value = el.value || el.getAttribute('value') || '';
-                        elements.push({ role, name, value });
-                    }
-                    return JSON.stringify({
+                        elements.push({{ role, name, value }});
+                    }}
+                    return JSON.stringify({{
                         url: location.href,
                         title: document.title || '',
                         elements
-                    });
-                })()
-            "#;
-            match eval_js(servo, wake, &tab.webview, js) {
+                    }});
+                }})()
+                "#,
+                interactive = INTERACTIVE_JS
+            );
+            match eval_js(servo, wake, &tab.webview, &js) {
                 Ok(JSValue::String(s)) => {
                     let parsed: serde_json::Value =
                         serde_json::from_str(&s).unwrap_or(serde_json::json!({}));
@@ -691,11 +787,21 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
                 let _ = resp.send(Err(KovaxError::TabNotFound(tab_id)));
                 return;
             };
+            if let Some(err) = tab.delegate.crash_error() {
+                let _ = resp.send(Err(err));
+                return;
+            }
+            settle_page(servo, wake, &tab.webview);
             let js = r#"
                 (() => {
                     const title = document.title || '';
                     const url = location.href;
-                    const body = document.body ? document.body.innerText : '';
+                    const bodyEl = document.body;
+                    let body = '';
+                    if (bodyEl) {
+                        body = (bodyEl.innerText || '').trim();
+                        if (!body) body = (bodyEl.textContent || '').trim();
+                    }
                     return `# ${title}\n\nURL: ${url}\n\n${body}`;
                 })()
             "#;
@@ -736,17 +842,15 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
             let js = format!(
                 r#"
                 (() => {{
-                    const selectors = 'a, button, input, textarea, select, [role], [onclick], [tabindex]';
-                    const els = [...document.querySelectorAll(selectors)].filter(el => {{
-                        const rect = el.getBoundingClientRect();
-                        return rect.width > 0 && rect.height > 0;
-                    }});
+                    {interactive}
+                    const els = kovaxInteractive();
                     const el = els[{idx}];
                     if (!el) return 'missing';
                     el.click();
                     return 'ok';
                 }})()
                 "#,
+                interactive = INTERACTIVE_JS,
                 idx = ref_num - 1
             );
             match eval_js(servo, wake, &tab.webview, &js) {
@@ -797,11 +901,8 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
             let js = format!(
                 r#"
                 (() => {{
-                    const selectors = 'a, button, input, textarea, select, [role], [onclick], [tabindex]';
-                    const els = [...document.querySelectorAll(selectors)].filter(el => {{
-                        const rect = el.getBoundingClientRect();
-                        return rect.width > 0 && rect.height > 0;
-                    }});
+                    {interactive}
+                    const els = kovaxInteractive();
                     const el = els[{idx}];
                     if (!el) return 'missing';
                     el.focus();
@@ -811,6 +912,7 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
                     return 'ok';
                 }})()
                 "#,
+                interactive = INTERACTIVE_JS,
                 idx = ref_num - 1,
                 text = text_json
             );
@@ -826,7 +928,11 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
                 }
             }
         }
-        Cmd::Back { tab_id, resp } => {
+        Cmd::Back {
+            tab_id,
+            timeout_ms,
+            resp,
+        } => {
             let Some(tab) = tabs.get_mut(&tab_id) else {
                 let _ = resp.send(Err(KovaxError::TabNotFound(tab_id)));
                 return;
@@ -845,48 +951,89 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
                 }
                 _ => {}
             }
+            tab.delegate.clear_crash();
             tab.delegate.load_status.set(LoadStatus::Started);
             let _ = eval_js(servo, wake, &tab.webview, "history.back()");
-            wait_load(servo, wake, &tab.delegate);
-            tab.url = tab.delegate.url.borrow().clone();
-            tab.title = tab.delegate.title.borrow().clone();
-            let _ = resp.send(Ok(NavigateResult {
-                url: tab.url.clone(),
-                title: tab.title.clone(),
-                status: 200,
-            }));
+            match finish_navigation(
+                servo,
+                wake,
+                &tab.webview,
+                &tab.delegate,
+                nav_timeout(timeout_ms),
+            ) {
+                Ok(result) => {
+                    tab.url = result.url.clone();
+                    tab.title = result.title.clone();
+                    let _ = resp.send(Ok(result));
+                }
+                Err(err) => {
+                    tab.url = tab.delegate.url.borrow().clone();
+                    tab.title = tab.delegate.title.borrow().clone();
+                    let _ = resp.send(Err(err));
+                }
+            }
         }
-        Cmd::Forward { tab_id, resp } => {
+        Cmd::Forward {
+            tab_id,
+            timeout_ms,
+            resp,
+        } => {
             let Some(tab) = tabs.get_mut(&tab_id) else {
                 let _ = resp.send(Err(KovaxError::TabNotFound(tab_id)));
                 return;
             };
+            tab.delegate.clear_crash();
             tab.delegate.load_status.set(LoadStatus::Started);
             let _ = eval_js(servo, wake, &tab.webview, "history.forward()");
-            wait_load(servo, wake, &tab.delegate);
-            tab.url = tab.delegate.url.borrow().clone();
-            tab.title = tab.delegate.title.borrow().clone();
-            let _ = resp.send(Ok(NavigateResult {
-                url: tab.url.clone(),
-                title: tab.title.clone(),
-                status: 200,
-            }));
+            match finish_navigation(
+                servo,
+                wake,
+                &tab.webview,
+                &tab.delegate,
+                nav_timeout(timeout_ms),
+            ) {
+                Ok(result) => {
+                    tab.url = result.url.clone();
+                    tab.title = result.title.clone();
+                    let _ = resp.send(Ok(result));
+                }
+                Err(err) => {
+                    tab.url = tab.delegate.url.borrow().clone();
+                    tab.title = tab.delegate.title.borrow().clone();
+                    let _ = resp.send(Err(err));
+                }
+            }
         }
-        Cmd::Reload { tab_id, resp } => {
+        Cmd::Reload {
+            tab_id,
+            timeout_ms,
+            resp,
+        } => {
             let Some(tab) = tabs.get_mut(&tab_id) else {
                 let _ = resp.send(Err(KovaxError::TabNotFound(tab_id)));
                 return;
             };
+            tab.delegate.clear_crash();
             tab.delegate.load_status.set(LoadStatus::Started);
             let _ = eval_js(servo, wake, &tab.webview, "location.reload()");
-            wait_load(servo, wake, &tab.delegate);
-            tab.url = tab.delegate.url.borrow().clone();
-            tab.title = tab.delegate.title.borrow().clone();
-            let _ = resp.send(Ok(NavigateResult {
-                url: tab.url.clone(),
-                title: tab.title.clone(),
-                status: 200,
-            }));
+            match finish_navigation(
+                servo,
+                wake,
+                &tab.webview,
+                &tab.delegate,
+                nav_timeout(timeout_ms),
+            ) {
+                Ok(result) => {
+                    tab.url = result.url.clone();
+                    tab.title = result.title.clone();
+                    let _ = resp.send(Ok(result));
+                }
+                Err(err) => {
+                    tab.url = tab.delegate.url.borrow().clone();
+                    tab.title = tab.delegate.title.borrow().clone();
+                    let _ = resp.send(Err(err));
+                }
+            }
         }
         Cmd::Scroll {
             tab_id,
@@ -972,11 +1119,8 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
             let js = format!(
                 r#"
                 (() => {{
-                    const selectors = 'a, button, input, textarea, select, [role], [onclick], [tabindex]';
-                    const els = [...document.querySelectorAll(selectors)].filter(el => {{
-                        const rect = el.getBoundingClientRect();
-                        return rect.width > 0 && rect.height > 0;
-                    }});
+                    {interactive}
+                    const els = kovaxInteractive();
                     const el = els[{idx}];
                     if (!el) return 'missing';
                     el.dispatchEvent(new MouseEvent('mouseover', {{ bubbles: true, cancelable: true }}));
@@ -985,6 +1129,7 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
                     return 'ok';
                 }})()
                 "#,
+                interactive = INTERACTIVE_JS,
                 idx = ref_num - 1
             );
             match eval_js(servo, wake, &tab.webview, &js) {
@@ -1035,11 +1180,8 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
             let js = format!(
                 r#"
                 (() => {{
-                    const selectors = 'a, button, input, textarea, select, [role], [onclick], [tabindex]';
-                    const els = [...document.querySelectorAll(selectors)].filter(el => {{
-                        const rect = el.getBoundingClientRect();
-                        return rect.width > 0 && rect.height > 0;
-                    }});
+                    {interactive}
+                    const els = kovaxInteractive();
                     const el = els[{idx}];
                     if (!el) return 'missing';
                     if (el.tagName !== 'SELECT') return 'not-select';
@@ -1058,6 +1200,7 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
                     return 'ok';
                 }})()
                 "#,
+                interactive = INTERACTIVE_JS,
                 idx = ref_num - 1,
                 value = value_json
             );
@@ -1116,15 +1259,13 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
                     };
                     format!(
                         r#"
-                        const selectors = 'a, button, input, textarea, select, [role], [onclick], [tabindex]';
-                        const els = [...document.querySelectorAll(selectors)].filter(el => {{
-                            const rect = el.getBoundingClientRect();
-                            return rect.width > 0 && rect.height > 0;
-                        }});
+                        {interactive}
+                        const els = kovaxInteractive();
                         const el = els[{idx}];
                         if (!el) return 'missing';
                         el.focus();
                         "#,
+                        interactive = INTERACTIVE_JS,
                         idx = ref_num - 1
                     )
                 }
@@ -1161,40 +1302,12 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
                 let _ = resp.send(Err(KovaxError::TabNotFound(tab_id)));
                 return;
             };
-            tab.webview.paint();
-            let slot: ScreenshotSlot = Rc::new(RefCell::new(None));
-            let slot_cb = slot.clone();
-            tab.webview.take_screenshot(None, move |result| {
-                *slot_cb.borrow_mut() = Some(match result {
-                    Ok(img) => {
-                        let mut buf = Vec::new();
-                        let enc = image::codecs::png::PngEncoder::new(&mut buf);
-                        use image::ImageEncoder;
-                        match enc.write_image(
-                            img.as_raw(),
-                            img.width(),
-                            img.height(),
-                            image::ExtendedColorType::Rgba8,
-                        ) {
-                            Ok(()) => Ok(buf),
-                            Err(e) => Err(format!("png encode: {e}")),
-                        }
-                    }
-                    Err(e) => Err(format!("{e:?}")),
-                });
-            });
-            let deadline = Instant::now() + LOOP_BUDGET;
-            while Instant::now() < deadline && slot.borrow().is_none() {
-                servo.spin_event_loop();
-                wake.wait_and_take(Duration::from_millis(20));
+            if let Some(err) = tab.delegate.crash_error() {
+                let _ = resp.send(Err(err));
+                return;
             }
-            let out = match slot.borrow_mut().take() {
-                Some(Ok(bytes)) if !bytes.is_empty() => Ok(bytes),
-                Some(Ok(_)) => Err(KovaxError::Backend("empty screenshot".into())),
-                Some(Err(e)) => Err(KovaxError::Backend(e)),
-                None => Err(KovaxError::Backend("screenshot timeout".into())),
-            };
-            let _ = resp.send(out);
+            settle_page(servo, wake, &tab.webview);
+            let _ = resp.send(capture_screenshot(servo, wake, &ctx, tab));
         }
         Cmd::GetCookies { tab_id, resp } => {
             let Some(tab) = tabs.get(&tab_id) else {
@@ -1287,6 +1400,11 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
                 let _ = resp.send(Err(KovaxError::TabNotFound(tab_id)));
                 return;
             };
+            if let Some(err) = tab.delegate.crash_error() {
+                let _ = resp.send(Err(err));
+                return;
+            }
+            settle_page(servo, wake, &tab.webview);
             match eval_js(servo, wake, &tab.webview, &script) {
                 Ok(v) => {
                     let _ = resp.send(Ok(jsvalue_to_json(&v)));
@@ -1299,11 +1417,115 @@ fn handle_cmd(cmd: Cmd, state: &mut CmdLoop<'_>) {
     }
 }
 
-fn wait_load(servo: &Servo, wake: &WakeFlag, del: &TabDelegate) {
-    let deadline = Instant::now() + LOOP_BUDGET;
-    while Instant::now() < deadline {
+fn nav_timeout(timeout_ms: u64) -> Duration {
+    Duration::from_millis(if timeout_ms == 0 {
+        DEFAULT_NAV_TIMEOUT_MS
+    } else {
+        timeout_ms
+    })
+}
+
+fn wait_load(servo: &Servo, wake: &WakeFlag, del: &TabDelegate, timeout: Duration) -> Result<()> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        if let Some(err) = del.crash_error() {
+            return Err(err);
+        }
+        match del.load_status.get() {
+            LoadStatus::Complete | LoadStatus::Stopped => return Ok(()),
+            LoadStatus::Started | LoadStatus::HeadParsed => {}
+        }
+        if Instant::now() >= deadline {
+            return Err(KovaxError::Navigation("navigation timed out".into()));
+        }
         servo.spin_event_loop();
-        if del.load_status.get() == LoadStatus::Complete {
+        wake.wait_and_take(Duration::from_millis(20));
+    }
+}
+
+fn finish_navigation(
+    servo: &Servo,
+    wake: &WakeFlag,
+    webview: &WebView,
+    del: &TabDelegate,
+    timeout: Duration,
+) -> Result<NavigateResult> {
+    wait_load(servo, wake, del, timeout)?;
+    settle_page(servo, wake, webview);
+    let url = del.url.borrow().clone();
+    let title = del.title.borrow().clone();
+    if let Some(reason) = load_failure_reason(servo, wake, webview, &title) {
+        return Err(KovaxError::Navigation(format!(
+            "failed to load {url}: {reason}"
+        )));
+    }
+    Ok(NavigateResult {
+        url,
+        title: title.clone(),
+        status: navigation_status(servo, wake, webview, &title),
+    })
+}
+
+fn load_failure_reason(
+    servo: &Servo,
+    wake: &WakeFlag,
+    webview: &WebView,
+    title: &str,
+) -> Option<String> {
+    let body = match eval_js(
+        servo,
+        wake,
+        webview,
+        "document.body ? ((document.body.innerText || document.body.textContent || '').trim()) : ''",
+    ) {
+        Ok(JSValue::String(text)) => text,
+        _ => String::new(),
+    };
+    servo_error_reason(title, &body)
+}
+
+fn navigation_status(servo: &Servo, wake: &WakeFlag, webview: &WebView, title: &str) -> u16 {
+    let probed = match eval_js(
+        servo,
+        wake,
+        webview,
+        r#"(() => {
+            try {
+                const nav = performance.getEntriesByType('navigation')[0];
+                if (nav && nav.responseStatus) return nav.responseStatus;
+            } catch (err) {}
+            return 0;
+        })()"#,
+    ) {
+        Ok(JSValue::Number(n)) if (100.0..=599.0).contains(&n) => n as u16,
+        _ => 0,
+    };
+    resolve_status(probed, title)
+}
+
+fn settle_page(servo: &Servo, wake: &WakeFlag, webview: &WebView) {
+    let deadline = Instant::now() + SETTLE_BUDGET;
+    webview.paint();
+    loop {
+        servo.spin_event_loop();
+        let ready = match eval_js_with_budget(
+            servo,
+            wake,
+            webview,
+            r#"(() => {
+                if (!document.body) return false;
+                const laidOut = document.body.getBoundingClientRect().height > 0
+                    || document.documentElement.clientHeight > 0;
+                const text = ((document.body.innerText || document.body.textContent || '').trim()).length;
+                return document.readyState === 'complete' && laidOut && (text > 0 || !!document.querySelector('a, button, input, textarea, select'));
+            })()"#,
+            Duration::from_millis(400),
+        ) {
+            Ok(JSValue::Boolean(true)) => true,
+            _ => false,
+        };
+        if ready || Instant::now() >= deadline {
+            webview.paint();
             return;
         }
         wake.wait_and_take(Duration::from_millis(20));
@@ -1311,7 +1533,45 @@ fn wait_load(servo: &Servo, wake: &WakeFlag, del: &TabDelegate) {
 }
 
 fn eval_js(servo: &Servo, wake: &WakeFlag, webview: &WebView, script: &str) -> Result<JSValue> {
-    let deadline = Instant::now() + LOOP_BUDGET;
+    let mut last = eval_js_once(servo, wake, webview, script);
+    for _ in 0..2 {
+        match &last {
+            Err(err) if is_retryable_eval(err) => {
+                webview.paint();
+                let pause = Instant::now() + Duration::from_millis(150);
+                while Instant::now() < pause {
+                    servo.spin_event_loop();
+                    wake.wait_and_take(Duration::from_millis(20));
+                }
+                last = eval_js_once(servo, wake, webview, script);
+            }
+            _ => break,
+        }
+    }
+    last
+}
+
+fn is_retryable_eval(err: &KovaxError) -> bool {
+    err.to_string().contains("SecurityError")
+}
+
+fn eval_js_once(
+    servo: &Servo,
+    wake: &WakeFlag,
+    webview: &WebView,
+    script: &str,
+) -> Result<JSValue> {
+    eval_js_with_budget(servo, wake, webview, script, LOOP_BUDGET)
+}
+
+fn eval_js_with_budget(
+    servo: &Servo,
+    wake: &WakeFlag,
+    webview: &WebView,
+    script: &str,
+    budget: Duration,
+) -> Result<JSValue> {
+    let deadline = Instant::now() + budget;
     let slot: JsEvalSlot = Rc::new(RefCell::new(None));
     let slot_cb = slot.clone();
     webview.evaluate_javascript(script, move |result| {
@@ -1324,12 +1584,114 @@ fn eval_js(servo: &Servo, wake: &WakeFlag, webview: &WebView, script: &str) -> R
         }
         wake.wait_and_take(Duration::from_millis(20));
     }
-    let out = match slot.borrow_mut().take() {
+    match slot.borrow_mut().take() {
         Some(Ok(v)) => Ok(v),
         Some(Err(e)) => Err(KovaxError::Backend(format!("JS eval failed: {e}"))),
         None => Err(KovaxError::Backend("JS eval timeout".into())),
-    };
-    out
+    }
+}
+
+fn capture_screenshot(
+    servo: &Servo,
+    wake: &WakeFlag,
+    ctx: &Rc<dyn RenderingContext>,
+    tab: &TabState,
+) -> Result<Vec<u8>> {
+    tab.webview.paint();
+    let frame_deadline = Instant::now() + Duration::from_millis(400);
+    while Instant::now() < frame_deadline {
+        servo.spin_event_loop();
+        wake.wait_and_take(Duration::from_millis(20));
+    }
+    let _ = ctx.make_current();
+    let size = ctx.size();
+    if size.width > 0 && size.height > 0 {
+        let rect = DeviceIntRect::new(
+            DeviceIntPoint::zero(),
+            DeviceIntPoint::new(size.width as i32, size.height as i32),
+        );
+        if let Some(img) = ctx.read_to_image(rect) {
+            if img.width() > 0 && img.height() > 0 {
+                return encode_png(&img);
+            }
+        }
+    }
+    capture_via_take_screenshot(servo, wake, tab)
+}
+
+fn capture_via_take_screenshot(servo: &Servo, wake: &WakeFlag, tab: &TabState) -> Result<Vec<u8>> {
+    let slot: ScreenshotSlot = Rc::new(RefCell::new(None));
+    let slot_cb = slot.clone();
+    tab.webview.take_screenshot(None, move |result| {
+        *slot_cb.borrow_mut() = Some(match result {
+            Ok(img) => encode_png(&img).map_err(|e| e.to_string()),
+            Err(e) => Err(format!("{e:?}")),
+        });
+    });
+    let deadline = Instant::now() + SCREENSHOT_BUDGET;
+    while Instant::now() < deadline && slot.borrow().is_none() {
+        if tab.delegate.crash_error().is_some() {
+            break;
+        }
+        servo.spin_event_loop();
+        wake.wait_and_take(Duration::from_millis(20));
+    }
+    if let Some(err) = tab.delegate.crash_error() {
+        return Err(err);
+    }
+    match slot.borrow_mut().take() {
+        Some(Ok(bytes)) if !bytes.is_empty() => Ok(bytes),
+        Some(Ok(_)) => Err(KovaxError::Backend("empty screenshot".into())),
+        Some(Err(e)) => Err(KovaxError::Backend(e)),
+        None => Err(KovaxError::Backend("screenshot timeout".into())),
+    }
+}
+
+fn encode_png(img: &RgbaImage) -> Result<Vec<u8>> {
+    let width = img.width();
+    let height = img.height();
+    let expected = width as usize * height as usize * 4;
+    if width == 0 || height == 0 || img.as_raw().len() != expected {
+        return Err(KovaxError::Backend(format!(
+            "screenshot buffer mismatch: {width}x{height} len {}",
+            img.as_raw().len()
+        )));
+    }
+    let mut buf = Vec::new();
+    let enc = image::codecs::png::PngEncoder::new(&mut buf);
+    use image::ImageEncoder;
+    enc.write_image(img.as_raw(), width, height, image::ExtendedColorType::Rgba8)
+        .map_err(|e| KovaxError::Backend(format!("png encode: {e}")))?;
+    if buf.is_empty() {
+        return Err(KovaxError::Backend("empty screenshot".into()));
+    }
+    Ok(buf)
+}
+
+pub(crate) fn servo_error_reason(title: &str, body: &str) -> Option<String> {
+    let title_l = title.trim();
+    let body_l = body.trim();
+    if title_l.eq_ignore_ascii_case("Error loading page")
+        || body_l.contains("Could not load the requested page")
+    {
+        let reason = body_l
+            .strip_prefix("Could not load the requested page:")
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("Error loading page");
+        return Some(reason.to_string());
+    }
+    None
+}
+
+pub(crate) fn resolve_status(probed: u16, _title: &str) -> u16 {
+    if (100..=599).contains(&probed) {
+        probed
+    } else {
+        // Servo's WebView API does not expose the HTTP status. 200 means the
+        // document finished loading, not that the origin returned 200.
+        200
+    }
 }
 
 fn jsvalue_to_json(val: &JSValue) -> serde_json::Value {
@@ -1365,6 +1727,7 @@ impl BrowserBackend for ServoBackend {
             .send(|resp| Cmd::Navigate {
                 tab_id: tab_id.into(),
                 url: url.into(),
+                timeout_ms: self.nav_timeout_ms(),
                 resp,
             })
             .await?;
@@ -1410,6 +1773,7 @@ impl BrowserBackend for ServoBackend {
         let result = self
             .send(|resp| Cmd::Back {
                 tab_id: tab_id.into(),
+                timeout_ms: self.nav_timeout_ms(),
                 resp,
             })
             .await?;
@@ -1420,6 +1784,7 @@ impl BrowserBackend for ServoBackend {
         let result = self
             .send(|resp| Cmd::Forward {
                 tab_id: tab_id.into(),
+                timeout_ms: self.nav_timeout_ms(),
                 resp,
             })
             .await?;
@@ -1430,6 +1795,7 @@ impl BrowserBackend for ServoBackend {
         let result = self
             .send(|resp| Cmd::Reload {
                 tab_id: tab_id.into(),
+                timeout_ms: self.nav_timeout_ms(),
                 resp,
             })
             .await?;
@@ -1478,6 +1844,7 @@ impl BrowserBackend for ServoBackend {
     async fn create_tab(&self, url: Option<&str>) -> Result<TabInfo> {
         self.send(|resp| Cmd::CreateTab {
             url: url.map(|s| s.to_string()),
+            timeout_ms: self.nav_timeout_ms(),
             resp,
         })
         .await
@@ -1559,5 +1926,38 @@ impl BrowserBackend for ServoBackend {
             resp,
         })
         .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{resolve_status, servo_error_reason};
+
+    #[test]
+    fn servo_error_document_is_a_load_failure() {
+        let reason = servo_error_reason(
+            "Error loading page",
+            "Could not load the requested page: Connection refused",
+        );
+        assert_eq!(reason.as_deref(), Some("Connection refused"));
+    }
+
+    #[test]
+    fn ordinary_page_is_not_a_load_failure() {
+        assert!(
+            servo_error_reason("Авито — Объявления на сайте Авито", "создание сайта").is_none()
+        );
+    }
+
+    #[test]
+    fn probed_http_status_wins() {
+        assert_eq!(
+            resolve_status(403, "Доступ ограничен: проверка безопасности"),
+            403
+        );
+        assert_eq!(
+            resolve_status(0, "Доступ ограничен: проверка безопасности"),
+            200
+        );
     }
 }
