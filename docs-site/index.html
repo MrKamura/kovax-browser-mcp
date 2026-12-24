@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kovax MCP — Agent-native browser runtime</title>
   <meta name="description" content="A local MCP browser for AI agents. Embedded Servo (single-agent, offscreen), a11y observations, policy on navigation. Releases for Linux, Windows, and macOS.">
+  <link rel="canonical" href="https://mrkamura.github.io/kovax-browser-mcp/">
+  <meta property="og:url" content="https://mrkamura.github.io/kovax-browser-mcp/">
+  <meta property="og:title" content="Kovax MCP — Agent-native browser runtime">
+  <meta property="og:description" content="A local MCP browser for AI agents. Embedded Servo, offscreen, one cookie jar, policy on navigation.">
   <meta property="og:image" content="https://mrkamura.github.io/kovax-browser-mcp/cover.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -499,13 +503,19 @@
           </thead>
           <tbody>
             <tr><td class="tool">goto</td><td data-i18n="tool_goto">Navigates the active tab after the policy check.</td></tr>
+            <tr><td class="tool">back / forward / reload</td><td data-i18n="tool_hist">Moves through the active tab history or reloads it. The landed URL is checked again.</td></tr>
             <tr><td class="tool">snapshot</td><td data-i18n="tool_snap">Accessibility tree with refs.</td></tr>
             <tr><td class="tool">markdown</td><td data-i18n="tool_md">Shorter text of the current page.</td></tr>
             <tr><td class="tool">click</td><td data-i18n="tool_click">Clicks a ref from the snapshot.</td></tr>
             <tr><td class="tool">fill</td><td data-i18n="tool_fill">Types into a ref.</td></tr>
+            <tr><td class="tool">hover</td><td data-i18n="tool_hover">Hovers a ref from the last snapshot.</td></tr>
+            <tr><td class="tool">select_option</td><td data-i18n="tool_select">Picks an option in a select by value or visible text.</td></tr>
+            <tr><td class="tool">press_key</td><td data-i18n="tool_key">Presses a key on the focused element or a given ref.</td></tr>
+            <tr><td class="tool">scroll</td><td data-i18n="tool_scroll">Scrolls the page: up, down, left, right, top, or bottom.</td></tr>
             <tr><td class="tool">screenshot</td><td data-i18n="tool_png">PNG of the current page, when the agent really needs pixels.</td></tr>
             <tr><td class="tool">tabs</td><td data-i18n="tool_tabs">Tabs in this process (same cookie jar).</td></tr>
             <tr><td class="tool">tab_focus</td><td data-i18n="tool_focus">Switches the active tab.</td></tr>
+            <tr><td class="tool">new_tab / close_tab</td><td data-i18n="tool_newtab">Opens a policy-checked tab or closes a tab by id.</td></tr>
             <tr><td class="tool">extract</td><td data-i18n="tool_extract" data-i18n-html="1">Runs a built-in extractor, or a custom one if <span class="mono">evaluate_js</span> is enabled.</td></tr>
             <tr><td class="tool">extract_list</td><td data-i18n="tool_extract_list">Names the extractors the server will run.</td></tr>
             <tr><td class="tool">status</td><td data-i18n="tool_status">Backend and the policy that is actually in effect.</td></tr>
@@ -755,13 +765,19 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
         tools_h_tool: "Инструмент",
         tools_h_gets: "Что получает агент",
         tool_goto: "Открывает адрес в активной вкладке после проверки политики.",
+        tool_hist: "Шаг по истории активной вкладки или перезагрузка. Конечный URL проверяется ещё раз.",
         tool_snap: "Дерево доступности с ref.",
         tool_md: "Короткий текст текущей страницы.",
         tool_click: "Клик по ref из snapshot.",
         tool_fill: "Ввод текста в ref.",
+        tool_hover: "Наводит курсор на ref из последнего snapshot.",
+        tool_select: "Выбирает option в select по value или видимому тексту.",
+        tool_key: "Жмёт клавишу на фокусе или на указанном ref.",
+        tool_scroll: "Крутит страницу: вверх, вниз, влево, вправо, в начало или в конец.",
         tool_png: "PNG текущей страницы, когда агенту правда нужны пиксели.",
         tool_tabs: "Вкладки этого процесса (одна банка cookie).",
         tool_focus: "Переключает активную вкладку.",
+        tool_newtab: "Открывает вкладку после проверки политики или закрывает вкладку по id.",
         tool_extract: "Запускает встроенный экстрактор или свой, если включён <span class=\"mono\">evaluate_js</span>.",
         tool_extract_list: "Имена экстракторов, которые сервер готов запустить.",
         tool_status: "Бэкенд и политика, которая реально действует.",

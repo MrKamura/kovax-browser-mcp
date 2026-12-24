@@ -77,3 +77,29 @@ jobs:
             ${{ env.IMAGE }}:${{ steps.ver.outputs.version }}
             ${{ env.IMAGE }}:latest
           provenance: false
+
+      - name: Update Docker Hub description
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          token="$(
+            curl -fsS -H 'Content-Type: application/json' \
+              -d "{\"username\":\"${DOCKERHUB_USERNAME}\",\"password\":\"${DOCKERHUB_TOKEN}\"}" \
+              https://hub.docker.com/v2/users/login/ \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])'
+          )"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          payload = {
+              "description": "Local MCP browser for agents. Embedded Servo, a11y tree, policy on navigation.",
+              "full_description": Path("README.md").read_text(encoding="utf-8"),
+          }
+          Path("/tmp/dockerhub-desc.json").write_text(json.dumps(payload), encoding="utf-8")
+          PY
+          curl -fsS -X PATCH "https://hub.docker.com/v2/repositories/${IMAGE}/" \
+            -H "Authorization: JWT ${token}" \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/dockerhub-desc.json

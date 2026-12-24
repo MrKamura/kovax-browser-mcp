@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Python SDK wrappers for the 1.1.3 tools: `back`, `forward`, `reload`, `scroll`, `hover`, `select_option`, `press_key`, `new_tab`, `close_tab`.
+- Landing page lists the 1.1.3 tools and publishes `robots.txt`, `sitemap.xml`, and a 404 that points at the current URL.
+
 ### Changed
 
 - The GitHub repository is `MrKamura/kovax-browser-mcp`. The binary name stays `kovax-mcp`.

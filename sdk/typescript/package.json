@@ -1,6 +1,6 @@
 {
   "name": "kovax-browser-sdk",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "TypeScript client for Kovax, a local Servo browser that scripts and agents drive over MCP.",
   "homepage": "https://mrkamura.github.io/kovax-browser-mcp",
   "main": "dist/index.js",
