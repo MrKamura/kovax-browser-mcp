@@ -157,11 +157,58 @@ class KovaxClient:
     async def fill(self, ref_id: str, text: str) -> str:
         return await self._call_tool("fill", {"ref_id": ref_id, "text": text})
 
+    async def back(self) -> dict:
+        """Go back in the active tab's history. Returns the landed url and title."""
+        return await self._call_tool("back", {})
+
+    async def forward(self) -> dict:
+        """Go forward in the active tab's history. Returns the landed url and title."""
+        return await self._call_tool("forward", {})
+
+    async def reload(self) -> dict:
+        """Reload the active tab's current page. Returns the reloaded url and title."""
+        return await self._call_tool("reload", {})
+
+    async def scroll(self, direction: str, amount: Optional[int] = None) -> Any:
+        """Scroll the active page. Omit amount to scroll by one viewport."""
+        args: dict[str, Any] = {"direction": direction}
+        if amount is not None:
+            args["amount"] = amount
+        return await self._call_tool("scroll", args)
+
+    async def hover(self, ref_id: str) -> str:
+        """Hover over an element by ref from the last snapshot."""
+        return await self._call_tool("hover", {"ref_id": ref_id})
+
+    async def select_option(self, ref_id: str, value: str) -> str:
+        """Select an option in a select element by ref. Value matches the option's
+        value attribute or visible text."""
+        return await self._call_tool("select_option", {"ref_id": ref_id, "value": value})
+
+    async def press_key(self, key: str, ref_id: Optional[str] = None) -> str:
+        """Press a key (Enter, Tab, Escape, ArrowDown, etc.) on the focused element
+        or a given ref."""
+        args: dict[str, Any] = {"key": key}
+        if ref_id is not None:
+            args["ref_id"] = ref_id
+        return await self._call_tool("press_key", args)
+
     async def tabs(self) -> dict:
         return await self._call_tool("tabs", {})
 
     async def tab_focus(self, tab_id: str) -> dict:
         return await self._call_tool("tab_focus", {"tab_id": tab_id})
+
+    async def new_tab(self, url: Optional[str] = None) -> dict:
+        """Open a new tab, optionally at a policy-checked URL. The new tab becomes active."""
+        args: dict[str, Any] = {}
+        if url is not None:
+            args["url"] = url
+        return await self._call_tool("new_tab", args)
+
+    async def close_tab(self, tab_id: str) -> str:
+        """Close a tab by id from tabs()."""
+        return await self._call_tool("close_tab", {"tab_id": tab_id})
 
     async def screenshot(self) -> bytes:
         """Capture a screenshot of the active tab and return PNG bytes."""

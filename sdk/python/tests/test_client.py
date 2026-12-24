@@ -152,6 +152,69 @@ async def test_screenshot_and_text_tools_over_stdio(
 
 
 @pytest.mark.asyncio
+async def test_113_wrappers_call_matching_tools(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = KovaxClient()
+    calls: list[dict] = []
+
+    async def fake_send(message: dict) -> dict:
+        assert message["method"] == "tools/call"
+        params = message["params"]
+        calls.append(params)
+        name = params["name"]
+        if name in {"back", "forward", "reload"}:
+            text = json.dumps(
+                {
+                    "tab_id": "tab-1",
+                    "url": "https://example.com",
+                    "title": "Example Domain",
+                    "status": 200,
+                }
+            )
+        elif name == "new_tab":
+            text = json.dumps(
+                {
+                    "id": "tab-2",
+                    "url": params["arguments"].get("url", "about:blank"),
+                    "title": "Example Domain",
+                    "active": True,
+                }
+            )
+        else:
+            text = "ok"
+        return {"result": {"content": [{"type": "text", "text": text}]}}
+
+    monkeypatch.setattr(client, "_send", fake_send)
+
+    back = await client.back()
+    assert back["url"] == "https://example.com"
+    await client.forward()
+    await client.reload()
+    assert await client.scroll("down") == "ok"
+    assert await client.scroll("up", 240) == "ok"
+    assert await client.hover("e3") == "ok"
+    assert await client.select_option("e4", "ru") == "ok"
+    assert await client.press_key("Enter") == "ok"
+    assert await client.press_key("Tab", "e5") == "ok"
+    tab = await client.new_tab("https://example.com")
+    assert tab["id"] == "tab-2"
+    assert await client.close_tab("tab-2") == "ok"
+
+    assert calls == [
+        {"name": "back", "arguments": {}},
+        {"name": "forward", "arguments": {}},
+        {"name": "reload", "arguments": {}},
+        {"name": "scroll", "arguments": {"direction": "down"}},
+        {"name": "scroll", "arguments": {"direction": "up", "amount": 240}},
+        {"name": "hover", "arguments": {"ref_id": "e3"}},
+        {"name": "select_option", "arguments": {"ref_id": "e4", "value": "ru"}},
+        {"name": "press_key", "arguments": {"key": "Enter"}},
+        {"name": "press_key", "arguments": {"key": "Tab", "ref_id": "e5"}},
+        {"name": "new_tab", "arguments": {"url": "https://example.com"}},
+        {"name": "close_tab", "arguments": {"tab_id": "tab-2"}},
+    ]
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("response", "match"),
     [
