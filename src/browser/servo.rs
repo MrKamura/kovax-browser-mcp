@@ -1508,22 +1508,22 @@ fn settle_page(servo: &Servo, wake: &WakeFlag, webview: &WebView) {
     webview.paint();
     loop {
         servo.spin_event_loop();
-        let ready = match eval_js_with_budget(
-            servo,
-            wake,
-            webview,
-            r#"(() => {
+        let ready = matches!(
+            eval_js_with_budget(
+                servo,
+                wake,
+                webview,
+                r#"(() => {
                 if (!document.body) return false;
                 const laidOut = document.body.getBoundingClientRect().height > 0
                     || document.documentElement.clientHeight > 0;
                 const text = ((document.body.innerText || document.body.textContent || '').trim()).length;
                 return document.readyState === 'complete' && laidOut && (text > 0 || !!document.querySelector('a, button, input, textarea, select'));
             })()"#,
-            Duration::from_millis(400),
-        ) {
-            Ok(JSValue::Boolean(true)) => true,
-            _ => false,
-        };
+                Duration::from_millis(400),
+            ),
+            Ok(JSValue::Boolean(true))
+        );
         if ready || Instant::now() >= deadline {
             webview.paint();
             return;
