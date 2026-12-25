@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-25
+
 ### Fixed
 
 - `goto` no longer reports Servo's `Error loading page` document as a successful load with `status: 200`. A timed-out navigation is an error. `policy.navigation_timeout_ms` is applied.
