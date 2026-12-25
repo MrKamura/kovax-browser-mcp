@@ -58,7 +58,7 @@ Still one agent / one browser per process.
 Published image (Linux amd64, same binary as the GitHub Release):
 
 ```bash
-docker pull mrkamura/kovax-mcp:1.1.3
+docker pull mrkamura/kovax-mcp:1.1.4
 # or
 docker pull mrkamura/kovax-mcp:latest
 

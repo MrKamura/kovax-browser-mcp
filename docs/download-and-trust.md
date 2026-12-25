@@ -31,9 +31,9 @@ irm https://raw.githubusercontent.com/MrKamura/kovax-browser-mcp/master/scripts/
 Prefer a **Release** asset, not an Actions “Artifacts” zip:
 
 ```powershell
-gh release download v1.1.3 -R MrKamura/kovax-browser-mcp -p "*windows-x86_64.zip" -D "$env:USERPROFILE\.local\kovax-mcp-dl"
+gh release download v1.1.4 -R MrKamura/kovax-browser-mcp -p "*windows-x86_64.zip" -D "$env:USERPROFILE\.local\kovax-mcp-dl"
 # Or:
-pwsh scripts/download-release.ps1 -Tag v1.1.3
+pwsh scripts/download-release.ps1 -Tag v1.1.4
 ```
 
 Verify:
@@ -48,7 +48,7 @@ Keep `libEGL.dll` and `libGLESv2.dll` next to the exe.
 Optional provenance (after attestations are enabled on the release workflow):
 
 ```powershell
-gh attestation verify .\kovax-mcp-1.1.3-windows-x86_64.exe -R MrKamura/kovax-browser-mcp
+gh attestation verify .\kovax-mcp-1.1.4-windows-x86_64.exe -R MrKamura/kovax-browser-mcp
 ```
 
 ## If Chrome already blocked the file

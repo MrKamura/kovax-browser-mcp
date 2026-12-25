@@ -2,7 +2,7 @@
 #
 #   irm https://raw.githubusercontent.com/MrKamura/kovax-browser-mcp/master/scripts/install.ps1 | iex
 #
-# Pin a tag with $env:KOVAX_VERSION = "v1.1.3" before the command.
+# Pin a tag with $env:KOVAX_VERSION = "v1.1.4" before the command.
 # Progress is written to the host. The pipeline output is only the JSON.
 $ErrorActionPreference = "Stop"
 
